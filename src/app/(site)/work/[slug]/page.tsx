@@ -8,7 +8,7 @@ import { FieldCanvas } from "@/components/site/field-canvas";
 import { Gallery } from "@/components/site/gallery";
 import { ImageReveal, Reveal, RevealWords } from "@/components/site/motion";
 import { getPricing } from "@/lib/repo";
-import { money, startingAt } from "@/lib/pricing";
+import { defaultPricing, money, startingAt } from "@/lib/pricing";
 import { site } from "@/lib/site";
 
 export function generateStaticParams() {
@@ -29,7 +29,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
 
   const photos = photosIn(cat.slug).map(toClient);
   const filters = cat.filters ? Object.entries(cat.filters).map(([key, label]) => ({ key, label })) : undefined;
-  const pricing = await getPricing();
+  // prerendered at build; fall back to default prices if the database isn't connected yet
+  const pricing = await getPricing().catch(() => defaultPricing);
   const service = pricing.services.find((s) => s.key === cat.service);
   const idx = categories.findIndex((c) => c.slug === cat.slug);
   const next = categories[(idx + 1) % categories.length];
