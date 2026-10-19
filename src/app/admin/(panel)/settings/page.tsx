@@ -2,10 +2,10 @@ import { Card, PageHeader } from "@/components/admin/ui";
 import { CopyButton, SubmitButton } from "@/components/admin/confirm-button";
 import { getBusiness } from "@/lib/repo";
 import { emailProvider } from "@/lib/email";
-import { stripeEnabled } from "@/lib/stripe";
+import { stripeEnabled, webhookStatus } from "@/lib/stripe";
 import { calendarFeedUrl } from "@/lib/calendar";
 import { siteUrl } from "@/lib/site";
-import { saveBusinessAction } from "../../actions";
+import { connectStripeWebhookAction, saveBusinessAction } from "../../actions";
 
 export const metadata = { title: "Settings" };
 
@@ -27,7 +27,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { saved } = await searchParams;
   const b = await getBusiness();
   const provider = emailProvider();
-  const dbUrl = process.env.DATABASE_URL || "file:data/studio.db";
+  const dbUrl = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || "file:data/studio.db";
+  const hook = stripeEnabled() ? await webhookStatus() : { connected: false, url: "" };
   const L = ({ children }: { children: React.ReactNode }) => <span className="mb-1.5 block text-[12px] font-medium text-mute-2">{children}</span>;
 
   return (
@@ -90,23 +91,35 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <>Sending from {process.env.EMAIL_FROM || "the default sender"}. Replies go to {b.email}.</>
               )}
             </Row>
-            <Row ok={stripeEnabled()} title={stripeEnabled() ? "Stripe · connected" : "Stripe · not connected"}>
+            <Row ok={stripeEnabled() && hook.connected} title={stripeEnabled() ? (hook.connected ? "Stripe · connected" : "Stripe · webhook not connected") : "Stripe · not connected"}>
               {stripeEnabled() ? (
-                <>
-                  Clients can pay deposits and balances by card. Webhook endpoint: <code className="break-all">{siteUrl("/api/stripe/webhook")}</code>{" "}
-                  (event <code>checkout.session.completed</code>){process.env.STRIPE_WEBHOOK_SECRET ? " ✓" : " — add STRIPE_WEBHOOK_SECRET"}.
-                </>
+                hook.connected ? (
+                  <>
+                    Clients can pay deposits and balances by card. Payments are confirmed by the webhook at{" "}
+                    <code className="break-all">{hook.url}</code>
+                    {process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ? " — test mode: use card 4242 4242 4242 4242." : "."}
+                  </>
+                ) : (
+                  <div className="space-y-3">
+                    <p>Card payments work. Connect the webhook so payments are confirmed even if a client closes the tab before returning.</p>
+                    <form action={connectStripeWebhookAction}>
+                      <SubmitButton className="btn btn-dark" pendingText="Connecting…">
+                        Connect Stripe webhook
+                      </SubmitButton>
+                    </form>
+                  </div>
+                )
               ) : (
                 <>
-                  Add <code>STRIPE_SECRET_KEY</code> (use a <code>sk_test_</code> key first) to show “Pay” buttons on invoice links. Then point a webhook at{" "}
-                  <code className="break-all">{siteUrl("/api/stripe/webhook")}</code>.
+                  Add Stripe from the Vercel Marketplace (or set <code>STRIPE_SECRET_KEY</code>, starting with a <code>sk_test_</code> key) to show
+                  “Pay” buttons on invoice links.
                 </>
               )}
             </Row>
             <Row ok={!dbUrl.startsWith("file:") || process.env.NODE_ENV !== "production"} title={dbUrl.startsWith("file:") ? "Database · local file" : "Database · hosted"}>
               {dbUrl.startsWith("file:")
-                ? "Data is stored in data/studio.db. Before deploying to Vercel, create a free Turso database and set DATABASE_URL + DATABASE_AUTH_TOKEN."
-                : "Connected to a hosted libSQL database."}
+                ? "Data is stored in data/studio.db on this computer. On Vercel, connect Turso (Storage → Turso)."
+                : dbUrl.startsWith("postgres") ? "Connected to Postgres." : "Connected to Turso."}
             </Row>
             <Row ok={!!process.env.CRON_SECRET} title="Daily automations">
               Follow-ups, reminders and thank-yous run every morning via <code>/api/cron/automations</code> (scheduled in vercel.json).

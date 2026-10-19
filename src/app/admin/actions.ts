@@ -320,3 +320,11 @@ export async function saveBusinessAction(form: FormData) {
   revalidatePath("/admin/settings");
   redirect("/admin/settings?saved=1");
 }
+
+export async function connectStripeWebhookAction() {
+  await requireAdmin();
+  const { connectWebhook } = await import("@/lib/stripe");
+  await connectWebhook();
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?saved=1");
+}

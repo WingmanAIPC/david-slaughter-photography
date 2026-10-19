@@ -1,6 +1,6 @@
 import "server-only";
 import Stripe from "stripe";
-import { amountDue, getInvoice, recordPayment, type Invoice } from "./repo";
+import { amountDue, getInvoice, getSetting, recordPayment, setSetting, type Invoice } from "./repo";
 import { onPayment } from "./automations";
 import { siteUrl } from "./site";
 
@@ -14,6 +14,38 @@ export function stripe() {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY is not set");
   client ??= new Stripe(process.env.STRIPE_SECRET_KEY);
   return client;
+}
+
+type WebhookSetting = { id: string; url: string; secret: string } | null;
+const WEBHOOK_EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
+
+/** Signing secret: env var if set, otherwise the one saved by connectWebhook() */
+export async function webhookSecret() {
+  if (process.env.STRIPE_WEBHOOK_SECRET) return process.env.STRIPE_WEBHOOK_SECRET;
+  const saved = await getSetting<{ secret?: string }>("stripe_webhook", {});
+  return saved.secret || null;
+}
+
+export async function webhookStatus() {
+  if (process.env.STRIPE_WEBHOOK_SECRET) return { connected: true, url: siteUrl("/api/stripe/webhook"), source: "env" as const };
+  const saved = await getSetting<{ url?: string; secret?: string }>("stripe_webhook", {});
+  return { connected: !!saved.secret, url: saved.url ?? siteUrl("/api/stripe/webhook"), source: "admin" as const };
+}
+
+/** Registers this site's webhook endpoint with Stripe and stores its signing secret. */
+export async function connectWebhook() {
+  const url = siteUrl("/api/stripe/webhook");
+  const saved = await getSetting<WebhookSetting>("stripe_webhook", null);
+  if (saved?.secret && saved.url === url) return saved;
+  if (saved?.id) await stripe().webhookEndpoints.del(saved.id).catch(() => {});
+  const endpoint = await stripe().webhookEndpoints.create({
+    url,
+    enabled_events: WEBHOOK_EVENTS,
+    description: "David Slaughter Photography — invoice payments",
+  });
+  const next = { id: endpoint.id, url, secret: endpoint.secret! };
+  await setSetting("stripe_webhook", next);
+  return next;
 }
 
 /** What the client can pay right now: the deposit (if none paid yet) or the full balance */
