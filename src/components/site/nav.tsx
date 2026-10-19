@@ -81,6 +81,7 @@ export function Nav({ items }: { items: MenuItem[] }) {
               ["/work", "Work"],
               ["/work/sports", "Sports"],
               ["/work/weddings", "Weddings"],
+              ["/explore", "Archive"],
               ["/about", "About"],
               ["/estimate", "Estimate"],
             ].map(([href, label]) => (
@@ -175,7 +176,7 @@ function MenuOverlay({ items, onClose }: { items: MenuItem[]; onClose: () => voi
                 >
                   <span className="label w-6 text-mute">{String(i + 1).padStart(2, "0")}</span>
                   <span
-                    className={`text-[13vw] leading-[0.9] transition-all duration-500 sm:text-[9vw] md:text-[6.4vw] ${
+                    className={`text-[12vw] leading-[0.9] transition-all duration-500 sm:text-[8vw] md:text-[min(5.4vw,8.4vh)] ${
                       active === i ? "serif-i translate-x-2 text-bone" : "display text-bone/45"
                     }`}
                   >

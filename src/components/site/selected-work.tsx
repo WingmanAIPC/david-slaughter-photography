@@ -1,113 +1,106 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef, useState } from "react";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { useEffect, useRef } from "react";
+import { useAnimationFrame, useMotionValue, useScroll, useSpring, useTransform, useVelocity, motion, type MotionValue } from "motion/react";
 
-export type WorkItem = { src: string; w: number; h: number; category: string; href: string; caption: string };
+export type WorkItem = { src: string; thumb: string; w: number; h: number; category: string; href: string; caption: string };
 
-/** Pinned section that scrolls a strip of images horizontally (native swipe on touch). */
+/**
+ * Two rows of work drifting in opposite directions. Nothing is pinned — the page
+ * scrolls past normally; scrolling nudges the rows faster, hovering slows them.
+ */
 export function SelectedWork({ items }: { items: WorkItem[] }) {
-  const section = useRef<HTMLElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const [distance, setDistance] = useState(0);
-  const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
-  const x = useTransform(scrollYProgress, [0, 1], [0, -distance]);
-  const smooth = useSpring(x, { stiffness: 120, damping: 30, mass: 0.3 });
-  const progress = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+  const half = Math.ceil(items.length / 2);
+  const rows = [items.slice(0, half), items.slice(half)];
+  const { scrollY } = useScroll();
+  const velocity = useVelocity(scrollY);
+  const smooth = useSpring(velocity, { damping: 50, stiffness: 300 });
+  const boost = useTransform(smooth, (v) => Math.min(5, Math.abs(v) / 450));
 
-  useLayoutEffect(() => {
+  return (
+    <section data-theme="light" className="overflow-hidden bg-paper py-20 text-ink md:py-28">
+      <div className="container-x mb-10 flex items-end justify-between gap-6 md:mb-14">
+        <h2 className="display text-[12vw] md:text-[5.4vw]">
+          Selected <span className="serif-i">work</span>
+        </h2>
+        <Link href="/work" className="label link-u mb-2 shrink-0" data-cursor="">
+          All work →
+        </Link>
+      </div>
+      <div className="space-y-2.5 md:space-y-3">
+        {rows.map((row, n) => (
+          <Row key={n} items={row} direction={n === 0 ? -1 : 1} boost={boost} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Row({ items, direction, boost }: { items: WorkItem[]; direction: -1 | 1; boost: MotionValue<number> }) {
+  const track = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const width = useRef(0);
+  const hover = useRef(false);
+  const factor = useRef(1);
+  const reduced = useRef(false);
+
+  useEffect(() => {
+    reduced.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const measure = () => {
-      if (!track.current) return;
-      setDistance(Math.max(0, track.current.scrollWidth - window.innerWidth));
+      width.current = (track.current?.scrollWidth ?? 0) / 2; // items are rendered twice
+      if (direction === 1 && x.get() === 0) x.set(-width.current);
     };
     measure();
     const ro = new ResizeObserver(measure);
     if (track.current) ro.observe(track.current);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
+    return () => ro.disconnect();
+  }, [direction, x]);
+
+  useAnimationFrame((_, delta) => {
+    if (!width.current || reduced.current) return;
+    const target = hover.current ? 0.12 : 1;
+    factor.current += (target - factor.current) * 0.06;
+    const speed = (window.innerWidth < 768 ? 28 : 42) * (1 + boost.get()) * factor.current;
+    let next = x.get() + direction * speed * (delta / 1000);
+    if (next <= -width.current) next += width.current;
+    if (next > 0) next -= width.current;
+    x.set(next);
+  });
 
   return (
-    <>
-      {/* desktop: pinned horizontal scroll */}
-      <section ref={section} data-theme="light" className="relative hidden bg-paper text-ink md:block" style={{ height: `calc(100vh + ${Math.round(distance * 0.7)}px)` }}>
-        <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden">
-          <div className="container-x mb-8 flex items-end justify-between">
-            <h2 className="display text-[6vw]">
-              Selected <span className="serif-i">work</span>
-            </h2>
-            <div className="mb-3 w-56">
-              <div className="label mb-2 flex justify-between text-mute-2">
-                <span>Scroll</span>
-                <span>({String(items.length).padStart(2, "0")})</span>
-              </div>
-              <div className="h-px w-full bg-ink/15">
-                <motion.div className="h-px bg-ink" style={{ width: progress }} />
-              </div>
-            </div>
-          </div>
-          <motion.div ref={track} className="container-x flex w-max items-end gap-5" style={{ x: smooth }}>
-            {items.map((it, n) => (
-              <Card key={it.src} it={it} n={n} />
-            ))}
-            <Link
-              href="/work"
-              className="group flex h-[56vh] w-[34vh] shrink-0 flex-col justify-between border border-ink/15 p-6 transition-colors hover:bg-ink hover:text-bone"
-              data-cursor="Open"
-            >
-              <span className="label">All categories</span>
-              <span className="display text-6xl">
-                View
-                <br />
-                <span className="serif-i">all</span> work
-                <br />→
-              </span>
-            </Link>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* mobile: native swipe */}
-      <section data-theme="light" className="bg-paper py-20 text-ink md:hidden">
-        <h2 className="display container-x mb-8 text-[13vw]">
-          Selected <span className="serif-i">work</span>
-        </h2>
-        <div className="container-x flex snap-x snap-mandatory gap-3 overflow-x-auto pb-4 [scrollbar-width:none]">
-          {items.map((it, n) => (
-            <Card key={it.src} it={it} n={n} mobile />
-          ))}
-        </div>
-      </section>
-    </>
-  );
-}
-
-function Card({ it, n, mobile }: { it: WorkItem; n: number; mobile?: boolean }) {
-  const ratio = it.w / it.h;
-  const h = mobile ? "58vh" : n % 3 === 1 ? "44vh" : "56vh";
-  return (
-    <Link
-      href={it.href}
-      className="group shrink-0 snap-start"
-      style={{ width: mobile ? `min(82vw, calc(58vh * ${ratio}))` : `calc(${h} * ${ratio})` }}
-      data-cursor="View"
+    <motion.div
+      ref={track}
+      className="flex w-max gap-2.5 md:gap-3"
+      style={{ x }}
+      onPointerEnter={(e) => e.pointerType === "mouse" && (hover.current = true)}
+      onPointerLeave={() => (hover.current = false)}
     >
-      <div className="relative overflow-hidden bg-paper-2" style={{ height: mobile ? undefined : h, aspectRatio: mobile ? `${ratio}` : undefined }}>
-        <img
-          src={it.src}
-          alt={it.caption}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]"
-        />
-      </div>
-      <div className="mt-3 flex items-baseline justify-between gap-4">
-        <span className="label">{it.category}</span>
-        <span className="text-sm text-mute-2">{it.caption}</span>
-      </div>
-    </Link>
+      {[...items, ...items].map((it, i) => (
+        <Link
+          key={i}
+          href={it.href}
+          className="group relative block h-[clamp(150px,24vh,230px)] shrink-0 overflow-hidden bg-paper-2 md:h-[clamp(200px,31vh,380px)]"
+          style={{ aspectRatio: `${it.w} / ${it.h}` }}
+          data-cursor="View"
+          aria-hidden={i >= items.length}
+          tabIndex={i >= items.length ? -1 : undefined}
+        >
+          <img
+            src={it.thumb}
+            srcSet={`${it.thumb} 720w, ${it.src} 1600w`}
+            sizes="(min-width: 768px) 45vw, 50vw"
+            alt={i < items.length ? it.caption : ""}
+            loading="lazy"
+            draggable={false}
+            className="h-full w-full object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.05]"
+          />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-ink/70 to-transparent p-3 text-bone opacity-0 transition-opacity duration-500 group-hover:opacity-100">
+            <span className="label">{it.category}</span>
+            <span className="text-xs text-bone/80">{it.caption}</span>
+          </span>
+        </Link>
+      ))}
+    </motion.div>
   );
 }

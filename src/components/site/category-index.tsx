@@ -2,131 +2,173 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView } from "motion/react";
+import { AnimatePresence, motion, useInView, useMotionValue, useSpring, useTransform, type MotionValue } from "motion/react";
 import { EASE } from "./motion";
 
-export type CategoryRow = { slug: string; title: string; kicker: string; count: number; images: string[]; audience: string };
+export type FloatImage = { src: string; w: number; h: number };
+export type CategoryRow = { slug: string; title: string; kicker: string; count: number; images: FloatImage[]; audience: string };
 
-/**
- * Full-screen category index: hovering (or auto-cycling) a category swaps the
- * full-bleed background and a floating preview stack.
- */
+// Scattered "board" positions (percent of the section) — depth drives size, drift and parallax.
+const SLOTS = [
+  { x: 46, y: 21, w: 12, d: 0.8, t: 13 },
+  { x: 62, y: 17, w: 17, d: 1.2, t: 17 },
+  { x: 84, y: 23, w: 11, d: 0.7, t: 15 },
+  { x: 37, y: 45, w: 8, d: 0.55, t: 19 },
+  { x: 54, y: 43, w: 20, d: 1.35, t: 21 },
+  { x: 79, y: 48, w: 15, d: 1, t: 16 },
+  { x: 45, y: 72, w: 11, d: 0.75, t: 18 },
+  { x: 62, y: 76, w: 14, d: 1.1, t: 14 },
+  { x: 83, y: 78, w: 11, d: 0.65, t: 20 },
+];
+
+/** Category list over a floating, slowly drifting board of that category's photos. */
 export function CategoryIndex({ rows, total }: { rows: CategoryRow[]; total: number }) {
   const [active, setActive] = useState(0);
   const [hovering, setHovering] = useState(false);
-  const [sub, setSub] = useState(0);
   const ref = useRef<HTMLElement>(null);
-  const inView = useInView(ref, { margin: "-30% 0px -30% 0px" });
+  const inView = useInView(ref, { margin: "-25% 0px -25% 0px" });
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const spx = useSpring(px, { stiffness: 50, damping: 18 });
+  const spy = useSpring(py, { stiffness: 50, damping: 18 });
 
-  // idle auto-cycle through categories
   useEffect(() => {
     if (hovering || !inView) return;
-    const t = setInterval(() => setActive((a) => (a + 1) % rows.length), 3200);
+    const t = setInterval(() => setActive((a) => (a + 1) % rows.length), 4200);
     return () => clearInterval(t);
   }, [hovering, inView, rows.length]);
 
-  // flick through a category's images while it's active
-  useEffect(() => {
-    setSub(0);
-    const t = setInterval(() => setSub((s) => s + 1), 1300);
-    return () => clearInterval(t);
-  }, [active]);
-
   const row = rows[active];
-  const previews = row.images.slice(1);
-  const current = previews.length ? sub % previews.length : 0;
 
   return (
-    <section ref={ref} className="relative isolate min-h-[100svh] overflow-hidden bg-ink" onMouseLeave={() => setHovering(false)}>
-      {rows.map((r, n) => (
-        <img
-          key={r.slug}
-          src={r.images[0]}
-          alt=""
-          className="absolute inset-0 -z-20 h-full w-full object-cover transition-[opacity,transform] duration-[1200ms] ease-[cubic-bezier(.16,1,.3,1)]"
-          style={{ opacity: n === active ? 1 : 0, transform: `scale(${n === active ? 1 : 1.06})` }}
-        />
-      ))}
-      <div className="absolute inset-0 -z-10 bg-ink/45" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/75 to-ink/10" />
+    <section
+      ref={ref}
+      className="relative isolate overflow-hidden bg-ink"
+      onMouseLeave={() => setHovering(false)}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse") return;
+        const r = ref.current!.getBoundingClientRect();
+        px.set(((e.clientX - r.left) / r.width) * 2 - 1);
+        py.set(((e.clientY - r.top) / r.height) * 2 - 1);
+      }}
+    >
+      {/* floating board */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 [--k:2.3] md:[--k:1]">
+        {SLOTS.map((slot, i) => (
+          <Slot key={i} slot={slot} index={i} img={row.images[i % row.images.length]} rowKey={row.slug} px={spx} py={spy} />
+        ))}
+      </div>
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/10 md:via-ink/70 md:to-transparent" />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-ink/40 md:hidden" />
 
       <div className="container-x flex min-h-[100svh] flex-col py-20 md:py-24">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="label text-mute">Choose your experience</p>
-            <p className="mt-3 max-w-[38ch] text-sm leading-relaxed text-bone/70">
-              An athlete defining their season, a school celebrating its community, a couple beginning their marriage, an event bringing people
-              together.
-            </p>
-          </div>
-          <p className="label text-mute">({String(rows.length).padStart(2, "0")}) · {total.toLocaleString()} images</p>
+        <div className="flex items-baseline justify-between gap-6">
+          <h2 className="display text-[10vw] md:text-[4.2vw]">
+            Photographed <span className="serif-i">experiences</span>
+          </h2>
+          <p className="label hidden text-mute sm:block">
+            ({String(rows.length).padStart(2, "0")}) · {total.toLocaleString()} images
+          </p>
         </div>
 
-        <div className="mt-auto grid items-end gap-10 pt-16 lg:grid-cols-[1fr_auto]">
-          <ul className="flex flex-col">
-            {rows.map((r, n) => (
-              <li key={r.slug} className="border-t border-bone/10 last:border-b">
-                <Link
-                  href={`/work/${r.slug}`}
-                  onMouseEnter={() => {
-                    setHovering(true);
-                    setActive(n);
-                  }}
-                  onFocus={() => setActive(n)}
-                  className="group grid grid-cols-[2.2rem_1fr_auto] items-center gap-2 py-2 md:grid-cols-[3rem_1fr_14rem_5rem] md:py-2.5"
-                  data-cursor="View"
+        <ul className="mt-auto max-w-full pt-14 md:max-w-[52%]">
+          {rows.map((r, n) => (
+            <li key={r.slug} className="border-t border-bone/10 last:border-b">
+              <Link
+                href={`/work/${r.slug}`}
+                onMouseEnter={() => {
+                  setHovering(true);
+                  setActive(n);
+                }}
+                onFocus={() => setActive(n)}
+                className="group grid grid-cols-[2rem_1fr_auto] items-center gap-2 py-2.5 md:grid-cols-[2.6rem_1fr_auto] md:py-2"
+                data-cursor="View"
+              >
+                <span className={`label transition-colors ${active === n ? "text-accent-2" : "text-mute"}`}>{String(n + 1).padStart(2, "0")}</span>
+                <span
+                  className={`min-w-0 truncate text-[6.4vw] leading-[1.05] transition-all duration-500 ease-[cubic-bezier(.16,1,.3,1)] sm:text-[4.4vw] lg:text-[min(2.5vw,4.6vh)] ${
+                    active === n ? "serif-i translate-x-2 text-bone" : "display !leading-[1.05] text-bone/45"
+                  }`}
                 >
-                  <span className={`label transition-colors ${active === n ? "text-accent-2" : "text-mute"}`}>{String(n + 1).padStart(2, "0")}</span>
-                  <span
-                    className={`min-w-0 text-[7vw] leading-[0.95] sm:whitespace-nowrap transition-all duration-500 ease-[cubic-bezier(.16,1,.3,1)] sm:text-[5.2vw] lg:text-[min(3vw,5.4vh)] ${
-                      active === n ? "serif-i translate-x-3 text-bone" : "display !leading-[0.95] text-bone/40"
-                    }`}
-                  >
-                    {r.title}
-                  </span>
-                  <span className={`label hidden text-right transition-opacity md:block ${active === n ? "text-bone/80 opacity-100" : "opacity-0"}`}>
-                    {r.audience}
-                  </span>
-                  <span className="label text-right tabular-nums text-mute">({r.count})</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  {r.title}
+                </span>
+                <span className="label text-right tabular-nums text-mute">({r.count})</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
 
-          {/* floating preview */}
-          <div className="relative mb-8 hidden h-[50vh] w-[26vw] max-w-[360px] lg:block">
-            <div key={row.slug} className="absolute inset-0 overflow-hidden">
-              {previews.map((src, n) => (
-                <img
-                  key={src}
-                  src={src}
-                  alt=""
-                  className="absolute inset-0 h-full w-full object-cover transition-[clip-path] duration-700 ease-[cubic-bezier(.76,0,.24,1)]"
-                  style={{
-                    clipPath: n === current ? "inset(0% 0 0 0)" : n === (current - 1 + previews.length) % previews.length ? "inset(0 0 0 0)" : "inset(100% 0 0 0)",
-                    zIndex: n === current ? 2 : 1,
-                  }}
-                />
-              ))}
-            </div>
-            <div className="absolute -bottom-8 left-0 right-0 flex justify-between">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={row.kicker}
-                  className="label max-w-[85%] text-bone/80"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.4 }}
-                >
-                  {row.kicker}
-                </motion.span>
-              </AnimatePresence>
-              <span className="label text-accent-2">View →</span>
-            </div>
-          </div>
+        <div className="mt-6 flex items-center justify-between gap-4">
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={row.slug}
+              className="label text-bone/70"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.4 }}
+            >
+              {row.audience}
+            </motion.p>
+          </AnimatePresence>
+          <Link href={`/work/${row.slug}`} className="label shrink-0 text-accent-2 link-u" data-cursor="">
+            View {row.title.split(" ")[0].toLowerCase()} →
+          </Link>
         </div>
       </div>
     </section>
+  );
+}
+
+function Slot({
+  slot,
+  index,
+  img,
+  rowKey,
+  px,
+  py,
+}: {
+  slot: (typeof SLOTS)[number];
+  index: number;
+  img: FloatImage;
+  rowKey: string;
+  px: MotionValue<number>;
+  py: MotionValue<number>;
+}) {
+  const tx = useTransform(px, (v) => v * -26 * slot.d);
+  const ty = useTransform(py, (v) => v * -18 * slot.d);
+  const ratio = img ? img.w / img.h : 1.4;
+  return (
+    <motion.div
+      className="absolute"
+      style={{
+        left: `${slot.x}%`,
+        top: `${slot.y}%`,
+        width: `calc(var(--k) * ${slot.w}vw)`,
+        aspectRatio: `${ratio}`,
+        x: tx,
+        y: ty,
+        zIndex: Math.round(slot.d * 10),
+      }}
+    >
+      <div className="absolute inset-0" style={{ animation: `drift ${slot.t}s ease-in-out ${-index * 1.7}s infinite alternate` }}>
+      <AnimatePresence initial={false}>
+        {img && (
+          <motion.img
+            key={rowKey + img.src}
+            src={img.src}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)]"
+            style={{ filter: slot.d < 0.7 ? "brightness(.65)" : undefined }}
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: slot.d < 0.7 ? 0.7 : 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 1.03 }}
+            transition={{ duration: 0.9, ease: EASE, delay: index * 0.05 }}
+          />
+        )}
+      </AnimatePresence>
+      </div>
+    </motion.div>
   );
 }

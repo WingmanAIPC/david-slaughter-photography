@@ -55,6 +55,7 @@ export function Preloader({ images, onDone }: { images: string[]; onDone?: () =>
     <AnimatePresence>
       {show && (
         <motion.div
+          data-preloader
           className="fixed inset-0 z-[150] flex flex-col justify-between bg-ink p-[clamp(16px,3vw,40px)] text-bone"
           exit={{ clipPath: "inset(0 0 100% 0)" }}
           initial={{ clipPath: "inset(0 0 0% 0)" }}

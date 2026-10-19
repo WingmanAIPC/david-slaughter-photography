@@ -61,3 +61,16 @@ export function seededShuffle<T>(arr: T[], seed = 1): T[] {
   }
   return a;
 }
+
+/** Categories arranged for the archive explorer's 3×3 board (index 4 = centre, where you start). */
+const ARCHIVE_ORDER: CategorySlug[] = ["weddings", "events", "music", "portraits", "sports", "arts", "seniors", "community", "projects"];
+
+export function archiveClusters(perCategory = 54) {
+  return ARCHIVE_ORDER.map((slug, n) => {
+    const cat = categories.find((c) => c.slug === slug)!;
+    const all = photosIn(slug);
+    const covers = all.slice(0, cat.covers.length);
+    const rest = seededShuffle(all.slice(cat.covers.length), 11 + n);
+    return { slug, title: cat.title, count: all.length, items: [...covers, ...rest].slice(0, perCategory).map(toClient) };
+  });
+}

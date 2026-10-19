@@ -77,7 +77,7 @@ export default function AboutPage() {
       <section data-theme="light" className="bg-paper text-ink">
         <div className="container-x grid gap-14 py-24 md:grid-cols-[1fr_1.2fr] md:py-36">
           <Parallax amount={40} className="aspect-[4/5]">
-            <img src={photo("090eba58").src} alt="David Slaughter with his camera" className="h-full w-full object-cover" loading="lazy" />
+            <img src={photo("090eba58").src} alt="David Slaughter with his camera" className="h-full w-full object-cover object-[24%_50%]" loading="lazy" />
           </Parallax>
           <div className="flex flex-col justify-center">
             <Reveal>

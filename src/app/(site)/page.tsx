@@ -3,9 +3,9 @@ import { CategoryIndex, type CategoryRow } from "@/components/site/category-inde
 import { SelectedWork, type WorkItem } from "@/components/site/selected-work";
 import { AudienceSwitcher, type Audience } from "@/components/site/audience";
 import { AboutTeaser, Quotes } from "@/components/site/about-teaser";
-import { ScrollText } from "@/components/site/motion";
+import { ArchiveWindow } from "@/components/site/archive-window";
 import { categories, categoryBySlug } from "@/data/categories";
-import { countIn, photo, photosIn, totalPhotos } from "@/lib/photos";
+import { archiveClusters, countIn, photo, photosIn, totalPhotos } from "@/lib/photos";
 
 export default function Home() {
   const heroSlides: HeroSlide[] = [
@@ -22,14 +22,18 @@ export default function Home() {
 
   const preload = ["4a450287", "9c1b8e90", "745b39fd", "bd57d9b2", "9b62d703", "1c7099f4", "268dda20", "13e729d7"].map((id) => photo(id).thumb);
 
-  const rows: CategoryRow[] = categories.map((c) => ({
-    slug: c.slug,
-    title: c.title,
-    kicker: c.kicker,
-    audience: c.audience,
-    count: countIn(c.slug),
-    images: c.covers.slice(0, 6).map((id) => photo(id).src),
-  }));
+  const rows: CategoryRow[] = categories.map((c) => {
+    // covers first, then more from the category so the floating board always has 9
+    const pics = photosIn(c.slug).slice(0, 9);
+    return {
+      slug: c.slug,
+      title: c.title,
+      kicker: c.kicker,
+      audience: c.audience,
+      count: countIn(c.slug),
+      images: pics.map((p) => ({ src: p.thumb, w: p.w, h: p.h })),
+    };
+  });
 
   const selected: WorkItem[] = (
     [
@@ -37,16 +41,22 @@ export default function Home() {
       ["9c1b8e90", "weddings", "Rooftop first dance"],
       ["3506ca9d", "music", "Arena tour stop"],
       ["d2559570", "arts", "Opening number"],
-      ["0a0c9bcc", "sports", "Friday night"],
-      ["7cfa65a7", "events", "Worship night crowd"],
-      ["4bd463c6", "weddings", "String lights"],
       ["9b62d703", "portraits", "Executive headshot"],
+      ["0a0c9bcc", "sports", "Friday night"],
+      ["4bd463c6", "weddings", "String lights"],
       ["9191783f", "community", "Guatemala"],
+      ["7cfa65a7", "events", "Worship night crowd"],
+      ["222f8c80", "sports", "Senior night"],
+      ["2c1f8b55", "seniors", "Class of ’25"],
+      ["15a87744", "arts", "Dear Evan Hansen"],
+      ["25c077a5", "events", "Keynote"],
       ["d27fce5a", "projects", "The Zoo Project"],
+      ["37020316", "music", "Worship tour"],
+      ["13715f34", "weddings", "Autumn portraits"],
     ] as const
   ).map(([id, slug, caption]) => {
     const p = photo(id);
-    return { src: p.src, w: p.w, h: p.h, category: categoryBySlug[slug].short, href: `/work/${slug}`, caption };
+    return { src: p.src, thumb: p.thumb, w: p.w, h: p.h, category: categoryBySlug[slug].short, href: `/work/${slug}`, caption };
   });
 
   const audiences: Audience[] = [
@@ -122,16 +132,9 @@ export default function Home() {
     <>
       <HomeHero slides={heroSlides} preload={preload} />
 
-      <section className="container-x bg-ink py-28 md:py-44">
-        <p className="label mb-10 text-mute">(Approach)</p>
-        <ScrollText
-          className="max-w-[22ch] text-[9vw] font-medium leading-[1.02] tracking-[-0.035em] md:text-[5.2vw]"
-          text="Whether it’s an athlete defining their season or a couple beginning their marriage, my goal is the same: _authentic _storytelling and real moments, _captured _with _purpose."
-        />
-      </section>
-
       <CategoryIndex rows={rows} total={totalPhotos} />
       <SelectedWork items={selected} />
+      <ArchiveWindow clusters={archiveClusters(30)} total={totalPhotos} />
       <AudienceSwitcher audiences={audiences} />
       <AboutTeaser portrait={photo("090eba58").src} bts={bts} />
       <Quotes />
