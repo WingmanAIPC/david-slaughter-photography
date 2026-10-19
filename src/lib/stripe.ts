@@ -63,6 +63,10 @@ export function payOptions(inv: Invoice) {
 export async function createCheckout(inv: Invoice, option: "deposit" | "balance") {
   const opt = payOptions(inv).find((o) => o.key === option);
   if (!opt) throw new Error("Nothing to pay");
+  // make sure Stripe knows where to confirm payments (no-op once registered for this URL)
+  if (!process.env.STRIPE_WEBHOOK_SECRET && siteUrl().startsWith("https://")) {
+    await connectWebhook().catch((e) => console.error("[stripe] webhook auto-connect failed", e));
+  }
   const session = await stripe().checkout.sessions.create({
     mode: "payment",
     customer_email: inv.client_email,
