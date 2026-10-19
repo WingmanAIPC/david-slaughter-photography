@@ -12,3 +12,5 @@ next-env.d.ts
 .claude/
 .vercel
 .env*
+.agents/
+skills-lock.json

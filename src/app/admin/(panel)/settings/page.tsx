@@ -1,11 +1,12 @@
 import { Card, PageHeader } from "@/components/admin/ui";
 import { CopyButton, SubmitButton } from "@/components/admin/confirm-button";
 import { getBusiness } from "@/lib/repo";
-import { emailProvider } from "@/lib/email";
+import { defaultFrom, emailProvider } from "@/lib/email";
+import { domainStatus } from "@/lib/resend-domain";
 import { stripeEnabled, webhookStatus } from "@/lib/stripe";
 import { calendarFeedUrl } from "@/lib/calendar";
 import { siteUrl } from "@/lib/site";
-import { connectStripeWebhookAction, saveBusinessAction } from "../../actions";
+import { checkEmailDomainAction, connectStripeWebhookAction, saveBusinessAction } from "../../actions";
 
 export const metadata = { title: "Settings" };
 
@@ -28,6 +29,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const b = await getBusiness();
   const provider = emailProvider();
   const dbUrl = process.env.TURSO_DATABASE_URL || process.env.DATABASE_URL || process.env.POSTGRES_URL || "file:data/studio.db";
+  const dns = provider === "resend" ? await domainStatus().catch((e) => ({ state: "error" as const, domain: "", message: String(e) })) : ({ state: "none" } as const);
   const hook = stripeEnabled() ? await webhookStatus() : { connected: false, url: "" };
   const L = ({ children }: { children: React.ReactNode }) => <span className="mb-1.5 block text-[12px] font-medium text-mute-2">{children}</span>;
 
@@ -81,14 +83,60 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <div className="space-y-6">
           <Card title="Connections">
-            <Row ok={provider !== "log"} title={provider === "resend" ? "Email · Resend" : provider === "smtp" ? "Email · SMTP" : "Email · not connected"}>
+            <Row
+              ok={provider !== "log" && (dns.state !== "ok" || dns.status === "verified")}
+              title={provider === "resend" ? `Email · Resend${dns.state === "ok" ? ` · ${dns.domain} ${dns.status}` : ""}` : provider === "smtp" ? "Email · SMTP" : "Email · not connected"}
+            >
               {provider === "log" ? (
                 <>
-                  Emails are logged to the Outbox but not delivered. Create a free account at resend.com, verify davidslaughter.net and set{" "}
-                  <code>RESEND_API_KEY</code> + <code>EMAIL_FROM</code>. Or use any SMTP inbox (<code>SMTP_HOST</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>).
+                  Emails are logged to the Outbox but not delivered. Add Resend from the Vercel Marketplace, or use any SMTP inbox (<code>SMTP_HOST</code>,{" "}
+                  <code>SMTP_USER</code>, <code>SMTP_PASS</code>).
                 </>
+              ) : dns.state === "ok" && dns.status !== "verified" ? (
+                <div className="space-y-3">
+                  <p>
+                    Emails can’t be delivered until <strong>{dns.domain}</strong> is verified. Add these records in the domain’s DNS (Network Solutions →
+                    Domains → davidslaughter.net → Advanced DNS), then click “Check again”. It can take a few minutes to an hour.
+                  </p>
+                  <div className="overflow-x-auto rounded-lg border border-[#e2ded6]">
+                    <table className="w-full min-w-[520px] text-[12px]">
+                      <thead className="bg-paper text-left text-mute-2">
+                        <tr>
+                          <th className="px-2 py-1.5">Type</th>
+                          <th className="px-2 py-1.5">Host / name</th>
+                          <th className="px-2 py-1.5">Value</th>
+                          <th className="px-2 py-1.5">Priority</th>
+                          <th className="px-2 py-1.5">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {dns.records.map((r) => (
+                          <tr key={r.type + r.name + r.value} className="border-t border-[#eeebe5] align-top">
+                            <td className="px-2 py-1.5 font-medium">{r.type}</td>
+                            <td className="px-2 py-1.5"><code className="break-all">{r.name}</code></td>
+                            <td className="px-2 py-1.5"><code className="break-all">{r.value}</code></td>
+                            <td className="px-2 py-1.5">{r.priority ?? ""}</td>
+                            <td className="px-2 py-1.5">{r.status}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <form action={checkEmailDomainAction.bind(null, dns.id)}>
+                    <SubmitButton className="btn btn-ghost" pendingText="Checking…">
+                      Check again
+                    </SubmitButton>
+                  </form>
+                </div>
+              ) : dns.state === "restricted" ? (
+                <>
+                  Sending from {defaultFrom()}. Domain status isn’t readable with this API key — check it in the Resend dashboard (Vercel → Integrations → Resend).
+                  Replies go to {b.email}.
+                </>
+              ) : dns.state === "error" ? (
+                <>Resend says: {dns.message}. Sending from {defaultFrom()}.</>
               ) : (
-                <>Sending from {process.env.EMAIL_FROM || "the default sender"}. Replies go to {b.email}.</>
+                <>Sending from {defaultFrom()}. Replies go to {b.email}.</>
               )}
             </Row>
             <Row ok={stripeEnabled() && hook.connected} title={stripeEnabled() ? (hook.connected ? "Stripe · connected" : "Stripe · webhook not connected") : "Stripe · not connected"}>

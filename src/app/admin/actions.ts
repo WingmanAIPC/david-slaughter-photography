@@ -328,3 +328,12 @@ export async function connectStripeWebhookAction() {
   revalidatePath("/admin/settings");
   redirect("/admin/settings?saved=1");
 }
+
+export async function checkEmailDomainAction(id: string) {
+  await requireAdmin();
+  const { verifyDomain } = await import("@/lib/resend-domain");
+  await verifyDomain(id);
+  await new Promise((r) => setTimeout(r, 2500));
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings");
+}

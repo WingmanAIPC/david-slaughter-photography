@@ -19,6 +19,13 @@ type Attachment = { filename: string; content: Buffer; contentType: string };
 
 export type EmailProvider = "resend" | "smtp" | "log";
 
+/** EMAIL_FROM if set; otherwise the domain Resend's Vercel integration provisioned */
+export function defaultFrom() {
+  if (process.env.EMAIL_FROM) return process.env.EMAIL_FROM;
+  if (process.env.RESEND_EMAIL_DOMAIN) return `David Slaughter Photography <bookings@${process.env.RESEND_EMAIL_DOMAIN}>`;
+  return "David Slaughter Photography <onboarding@resend.dev>";
+}
+
 export function emailProvider(): EmailProvider {
   if (process.env.RESEND_API_KEY) return "resend";
   if (process.env.SMTP_HOST) return "smtp";
@@ -154,9 +161,11 @@ export async function sendEmail(opts: {
   templateKey?: string | null;
   bookingId?: string | null;
   invoiceId?: string | null;
+  /** prevents duplicate sends if a request is retried within 24h */
+  idempotencyKey?: string;
 }) {
   const provider = emailProvider();
-  const from = process.env.EMAIL_FROM || "David Slaughter Photography <onboarding@resend.dev>";
+  const from = defaultFrom();
   const business = await getBusiness();
   let status: "sent" | "simulated" | "failed" = "simulated";
   let error: string | null = null;
@@ -165,7 +174,11 @@ export async function sendEmail(opts: {
     if (provider === "resend") {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+          ...(opts.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey.slice(0, 256) } : {}),
+        },
         body: JSON.stringify({
           from,
           to: [opts.to],
@@ -260,5 +273,7 @@ export async function sendTemplate(
     templateKey: key,
     bookingId: ctx.booking?.id ?? ctx.invoice?.booking_id ?? null,
     invoiceId: ctx.invoice?.id ?? null,
+    // automated sends are once-per-record; manual "send again" (force) is allowed to repeat
+    idempotencyKey: ctx.force ? undefined : [key, ctx.booking?.id ?? ctx.invoice?.id, ctx.payment?.id].filter(Boolean).join("/"),
   });
 }
