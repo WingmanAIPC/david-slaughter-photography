@@ -47,19 +47,40 @@ cp .env.example .env.local   # then set ADMIN_PASSWORD and SESSION_SECRET
 npm run dev                  # http://localhost:3000, admin at /admin
 ```
 
-The SQLite database (`data/studio.db`) is created and seeded on first request. Delete the file to start fresh.
+Locally, a SQLite database (`data/studio.db`) is created and seeded on first request. Delete the file to start fresh.
 
 Without an email provider, emails are saved to the admin **Outbox** as "simulated" so you can preview them. Without Stripe, invoices still work but the Pay buttons are hidden.
 
-## Going live (Vercel)
+## Live deployment
 
-1. **Database:** create a free [Turso](https://turso.tech) database and set `DATABASE_URL` (`libsql://…`) and `DATABASE_AUTH_TOKEN`. The local file DB does not persist on Vercel.
-2. **Email:** create a [Resend](https://resend.com) account, verify `davidslaughter.net`, and set `RESEND_API_KEY` and `EMAIL_FROM`. Any SMTP inbox also works (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`).
-3. **Stripe:** set `STRIPE_SECRET_KEY` (start with `sk_test_…`). Add a webhook to `https://<domain>/api/stripe/webhook` for `checkout.session.completed`, then set `STRIPE_WEBHOOK_SECRET`.
-4. **Automations:** set `CRON_SECRET`. `vercel.json` already schedules `/api/cron/automations` daily.
-5. **Site URL:** set `NEXT_PUBLIC_SITE_URL=https://davidslaughter.net` so links in emails, PDFs and Stripe redirects are correct.
+**URL:** https://david-slaughter-photography.vercel.app. Vercel project `david-slaughter-photography`, team JAKEO's projects.
 
-Client event galleries (camps, schools, Game Time Flix) stay on Zenfolio. The site links to them as "Find your gallery".
+Every push to `main` on GitHub (`WingmanAIPC/david-slaughter-photography`, private) deploys automatically. Services come from the Vercel Marketplace, which sets their environment variables for you:
+
+| Service | Vercel resource | Env vars it provides |
+| --- | --- | --- |
+| Turso (database, free Starter) | `database-aero-clock` | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` |
+| Resend (email) | `david-slaughter-email` | `RESEND_API_KEY`, `RESEND_EMAIL_DOMAIN` |
+| Stripe (sandbox / test mode) | `david-slaughter-payments` | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` |
+
+These are set by hand, Production only:
+- `ADMIN_PASSWORD`: visible in Vercel → Settings → Environment Variables.
+- `SESSION_SECRET` and `CRON_SECRET`: random secrets.
+
+**Before launch:**
+
+1. **Email DNS.** Add the three records in [DNS_SETUP.md](DNS_SETUP.md) at Network Solutions, then click *Check again* in Admin → Settings.
+2. **Real payments.** Claim the Stripe sandbox into David's Stripe account to go live:
+
+   ```bash
+   vercel integration resource claim david-slaughter-payments
+   ```
+
+   Alternatively, swap `STRIPE_SECRET_KEY` for a live key. The webhook registers itself on the first checkout.
+3. **Prices.** Set real prices in Admin → Pricing. The defaults are placeholders.
+4. **Domain.** Point davidslaughter.net at Vercel when ready (see DNS_SETUP.md).
+
+Other providers also work: any SMTP inbox (`SMTP_HOST` / `SMTP_USER` / `SMTP_PASS`) or Postgres/Supabase (`DATABASE_URL=postgres://…`, using the transaction pooler).
 
 ## Images
 
