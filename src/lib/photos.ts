@@ -71,6 +71,6 @@ export function archiveClusters(perCategory = 54) {
     const all = photosIn(slug);
     const covers = all.slice(0, cat.covers.length);
     const rest = seededShuffle(all.slice(cat.covers.length), 11 + n);
-    return { slug, title: cat.title, count: all.length, items: [...covers, ...rest].slice(0, perCategory).map(toClient) };
+    return { slug, title: cat.title, short: cat.short, count: all.length, items: [...covers, ...rest].slice(0, perCategory).map(toClient) };
   });
 }

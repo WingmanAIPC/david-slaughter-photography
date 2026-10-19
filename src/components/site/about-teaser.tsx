@@ -2,12 +2,22 @@ import Link from "next/link";
 import { CountUp, ImageReveal, Reveal, RevealWords } from "./motion";
 import { site } from "@/lib/site";
 
+// Explicit per-cell padding so numbers never touch the divider lines
+// (mobile is a 2×2 grid; desktop is one row of four).
+const STAT_CELL = [
+  "pr-4 md:pr-8",
+  "border-l pl-5 pr-4 md:pl-8 md:pr-8",
+  "pr-4 md:border-l md:pl-8 md:pr-8",
+  "border-l pl-5 pr-4 md:pl-8",
+];
+
 export function Stats({ light = false }: { light?: boolean }) {
+  const line = light ? "border-ink/15" : "border-bone/15";
   return (
-    <div className={`grid grid-cols-2 border-t md:grid-cols-4 ${light ? "border-ink/15" : "border-bone/15"}`}>
+    <div className={`grid grid-cols-2 border-t md:grid-cols-4 ${line}`}>
       {site.stats.map((s, n) => (
-        <Reveal key={s.label} delay={n * 0.08} className={`border-b py-8 pr-4 md:border-b-0 ${n < 3 ? "md:border-r" : ""} ${light ? "border-ink/15" : "border-bone/15"} ${n % 2 === 0 ? "" : "pl-4 md:pl-0"} md:px-6 md:first:pl-0`}>
-          <CountUp value={s.value} suffix={s.suffix} className="display block text-[13vw] tabular-nums md:text-[5.4vw]" />
+        <Reveal key={s.label} delay={n * 0.08} className={`py-8 ${n < 2 ? "border-b md:border-b-0" : ""} ${line} ${STAT_CELL[n]}`}>
+          <CountUp value={s.value} suffix={s.suffix} className="display block text-[12vw] tabular-nums md:text-[5vw]" />
           <p className={`label mt-3 ${light ? "text-mute-2" : "text-mute"}`}>{s.label}</p>
         </Reveal>
       ))}

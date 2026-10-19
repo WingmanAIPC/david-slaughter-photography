@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   description: "Wander through David Slaughter's work — sports, weddings, events, music, theater, portraits and more.",
 };
 
-export default function ExplorePage() {
-  return <ExploreView clusters={archiveClusters()} total={totalPhotos} />;
+export default async function ExplorePage({ searchParams }: { searchParams: Promise<{ c?: string; p?: string }> }) {
+  const { c, p } = await searchParams;
+  return <ExploreView clusters={archiveClusters()} total={totalPhotos} focus={c && p ? { slug: c, id: p } : undefined} />;
 }

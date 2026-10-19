@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { ArchiveCanvas, type ArchiveCluster } from "@/components/site/archive-canvas";
+import { ArchiveCanvas, type ArchiveCluster, type ArchiveTarget } from "@/components/site/archive-canvas";
 import { Cursor } from "@/components/site/cursor";
 import { site } from "@/lib/site";
 
-export function ExploreView({ clusters, total }: { clusters: ArchiveCluster[]; total: number }) {
+export function ExploreView({ clusters, total, focus }: { clusters: ArchiveCluster[]; total: number; focus?: ArchiveTarget }) {
   useEffect(() => {
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
@@ -18,16 +18,13 @@ export function ExploreView({ clusters, total }: { clusters: ArchiveCluster[]; t
   return (
     <div className="fixed inset-0 bg-ink text-bone">
       <Cursor />
-      <ArchiveCanvas clusters={clusters} />
+      <ArchiveCanvas clusters={clusters} focus={focus} />
       <header className="container-x pointer-events-none absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-between md:h-20">
         <Link href="/" className="label pointer-events-auto flex items-center gap-2 !tracking-[0.3em]" data-cursor="">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
           <span className="hidden sm:inline">David Slaughter</span>
           <span className="sm:hidden">DS</span>
         </Link>
-        <p className="label hidden text-bone/70 md:block">
-          The archive · {total.toLocaleString()} images
-        </p>
         <div className="pointer-events-auto flex items-center gap-2">
           <a
             href={site.honeybook}

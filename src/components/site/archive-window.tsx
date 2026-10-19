@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArchiveCanvas, type ArchiveCluster } from "./archive-canvas";
+import { ArchiveCanvas, type ArchiveCluster, type ArchiveTarget } from "./archive-canvas";
 import { Reveal } from "./motion";
 
 /** A live, slowly drifting window into the archive — click to jump in. */
 export function ArchiveWindow({ clusters, total }: { clusters: ArchiveCluster[]; total: number }) {
   const router = useRouter();
-  const enter = () => router.push("/explore");
+  // clicking a photo opens the explorer on that photo; anywhere else just enters
+  const enter = (t?: ArchiveTarget) => router.push(t ? `/explore?c=${t.slug}&p=${t.id}` : "/explore");
   return (
     <section className="bg-ink py-20 md:py-28">
       <div className="container-x mb-8 flex flex-wrap items-end justify-between gap-6 md:mb-10">
@@ -33,8 +34,11 @@ export function ArchiveWindow({ clusters, total }: { clusters: ArchiveCluster[];
           <ArchiveCanvas clusters={clusters} mode="preview" onEnter={enter} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent to-ink/30" />
           <div className="pointer-events-none absolute bottom-5 left-5 right-5 flex items-end justify-between">
-            <span className="label text-bone/80">Drag · Scroll · Wander</span>
-            <span className="label hidden text-bone/60 sm:inline">Click to explore</span>
+            <span className="label text-bone/80">
+              <span className="hidden md:inline">Point to steer</span>
+              <span className="md:hidden">Tap to explore</span>
+            </span>
+            <span className="label hidden text-bone/60 md:inline">Click a photo to open it</span>
           </div>
         </div>
       </div>

@@ -10,8 +10,9 @@ import { motion, useMotionValue, useSpring, AnimatePresence } from "motion/react
 export function Cursor() {
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
-  const sx = useSpring(x, { stiffness: 500, damping: 40, mass: 0.4 });
-  const sy = useSpring(y, { stiffness: 500, damping: 40, mass: 0.4 });
+  // tight follow: barely trails the pointer
+  const sx = useSpring(x, { stiffness: 1400, damping: 70, mass: 0.15 });
+  const sy = useSpring(y, { stiffness: 1400, damping: 70, mass: 0.15 });
   const [label, setLabel] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [down, setDown] = useState(false);
@@ -52,7 +53,7 @@ export function Cursor() {
       <motion.div
         className="flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black"
         animate={{ width: big ? 84 : hover ? 36 : 10, height: big ? 84 : hover ? 36 : 10, scale: down ? 0.85 : 1 }}
-        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+        transition={{ type: "spring", stiffness: 700, damping: 40 }}
       >
         <AnimatePresence>
           {big && (
