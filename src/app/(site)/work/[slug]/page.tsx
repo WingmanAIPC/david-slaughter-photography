@@ -59,8 +59,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           </div>
           <div className="flex flex-col justify-end">
             <Reveal>
-              <p className="text-lg leading-relaxed text-ink/80">{cat.intro.split(". ").slice(1).join(". ")}</p>
-              <ul className="mt-10 border-t border-ink/15">
+              <ul className="border-t border-ink/15">
                 {cat.bullets.map((b, n) => (
                   <li key={b} className="flex items-center gap-4 border-b border-ink/15 py-4">
                     <span className="label w-6 text-mute-2">{String(n + 1).padStart(2, "0")}</span>

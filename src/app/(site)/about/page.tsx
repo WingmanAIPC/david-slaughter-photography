@@ -119,9 +119,6 @@ export default function AboutPage() {
           <h2 className="display text-[12vw] md:text-[6vw]">
             Behind the <span className="serif-i">lens</span>
           </h2>
-          <p className="max-w-[40ch] text-sm leading-relaxed text-bone/60">
-            Sidelines, gyms, stages, mission fields and media days — the people I’ve had the privilege of photographing.
-          </p>
         </div>
         <div className="container-x columns-3 gap-2 md:columns-5 lg:columns-7">
           {bts.map((p, n) => (

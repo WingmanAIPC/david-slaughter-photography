@@ -70,28 +70,43 @@ export function Nav({ items }: { items: MenuItem[] }) {
             onLight ? "from-paper/90 to-transparent" : "from-ink/70 to-transparent"
           } ${solid && !open ? "opacity-100" : "opacity-0"}`}
         />
-        <div className="container-x relative flex h-16 items-center justify-between md:h-20">
-          <Link href="/" className="label z-10 flex items-center gap-2 !tracking-[0.3em]" aria-label="David Slaughter — home">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-            David Slaughter
+        <div className="container-x relative flex h-16 items-center justify-between gap-6 md:h-20">
+          <Link
+            href="/"
+            className="group label relative z-10 flex shrink-0 items-center gap-2 !tracking-[0.3em]"
+            aria-label="David Slaughter — home"
+            data-cursor=""
+          >
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[2] group-hover:bg-accent-2 group-hover:shadow-[0_0_12px_2px_rgba(85,98,255,.7)]" />
+            <span className="relative transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:translate-x-1">
+              David Slaughter
+              <span className="absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-0 bg-current transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-x-100" />
+            </span>
           </Link>
 
-          <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex" aria-label="Primary">
-            {[
-              ["/work", "Work"],
-              ["/work/sports", "Sports"],
-              ["/work/weddings", "Weddings"],
-              ["/explore", "Archive"],
-              ["/about", "About"],
-              ["/estimate", "Estimate"],
-            ].map(([href, label]) => (
-              <Link key={href} href={href} className={`label link-u transition-opacity ${pathname === href ? "opacity-100" : "opacity-70 hover:opacity-100"}`}>
+          {/* links take their own space (never overlap the logo or buttons) and appear as room allows */}
+          <nav className="hidden min-w-0 flex-1 items-center justify-center gap-6 lg:flex xl:gap-8" aria-label="Primary">
+            {(
+              [
+                ["/work", "Work", ""],
+                ["/work/sports", "Sports", "hidden xl:inline"],
+                ["/work/weddings", "Weddings", "hidden xl:inline"],
+                ["/explore", "Archive", ""],
+                ["/about", "About", ""],
+                ["/estimate", "Estimate", "hidden xl:inline"],
+              ] as const
+            ).map(([href, label, show]) => (
+              <Link
+                key={href}
+                href={href}
+                className={`label link-u whitespace-nowrap transition-opacity ${show} ${pathname === href ? "opacity-100" : "opacity-70 hover:opacity-100"}`}
+              >
                 {label}
               </Link>
             ))}
           </nav>
 
-          <div className="z-10 flex items-center gap-2 sm:gap-3">
+          <div className="z-10 flex shrink-0 items-center gap-2 sm:gap-3">
             <a
               href={site.honeybook}
               target="_blank"

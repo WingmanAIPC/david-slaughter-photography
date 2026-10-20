@@ -20,8 +20,8 @@ export function ExploreView({ clusters, total, focus }: { clusters: ArchiveClust
       <Cursor />
       <ArchiveCanvas clusters={clusters} focus={focus} />
       <header className="container-x pointer-events-none absolute inset-x-0 top-0 z-10 flex h-16 items-center justify-between md:h-20">
-        <Link href="/" className="label pointer-events-auto flex items-center gap-2 !tracking-[0.3em]" data-cursor="">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
+        <Link href="/" className="group label pointer-events-auto flex items-center gap-2 !tracking-[0.3em]" data-cursor="">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent transition-[transform,background-color,box-shadow] duration-500 group-hover:scale-[2] group-hover:bg-accent-2 group-hover:shadow-[0_0_12px_2px_rgba(85,98,255,.7)]" />
           <span className="hidden sm:inline">David Slaughter</span>
           <span className="sm:hidden">DS</span>
         </Link>

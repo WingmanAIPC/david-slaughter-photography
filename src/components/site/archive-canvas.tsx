@@ -123,6 +123,12 @@ export function ArchiveCanvas({
   const [region, setRegion] = useState(startCluster);
   const [open, setOpen] = useState<{ cluster: number; index: number } | null>(null);
   const [moved, setMoved] = useState(false);
+  const [timeUp, setTimeUp] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setTimeUp(true), 10_000);
+    return () => clearTimeout(t);
+  }, []);
+  const compact = timeUp && moved;
 
   const mobile = (size?.w ?? 1200) < 768;
   const layout = useMemo(() => buildLayout(clusters, mobile ? 124 : 221, mobile ? 6 : 10), [clusters, mobile]);
@@ -387,7 +393,6 @@ export function ArchiveCanvas({
 
   const nb = neighbours(region);
   const stop = { onPointerDown: (e: React.PointerEvent) => e.stopPropagation(), onPointerUp: (e: React.PointerEvent) => e.stopPropagation() };
-  const hint = "label pointer-events-auto absolute z-10 flex items-center gap-2 rounded-full border border-bone/15 bg-ink/55 px-3.5 py-2.5 text-bone/85 backdrop-blur transition-colors hover:border-bone hover:bg-bone hover:text-ink";
 
   return (
     <>
@@ -467,31 +472,24 @@ export function ArchiveCanvas({
               </AnimatePresence>
             </div>
 
-            {/* the section waiting in each direction */}
-            <button {...stop} onClick={() => flyBy(-1, 0)} className={`${hint} left-3 top-1/2 -translate-y-1/2 md:left-5`} data-cursor="">
-              ← <span className="hidden sm:inline">{clusters[nb.left].title}</span>
-              <span className="sm:hidden">{clusters[nb.left].short}</span>
-            </button>
-            <button {...stop} onClick={() => flyBy(1, 0)} className={`${hint} right-3 top-1/2 -translate-y-1/2 md:right-5`} data-cursor="">
-              <span className="hidden sm:inline">{clusters[nb.right].title}</span>
-              <span className="sm:hidden">{clusters[nb.right].short}</span> →
-            </button>
-            <button {...stop} onClick={() => flyBy(0, -1)} className={`${hint} left-1/2 top-[68px] -translate-x-1/2 md:top-[84px]`} data-cursor="">
-              ↑ <span className="hidden sm:inline">{clusters[nb.up].title}</span>
-              <span className="sm:hidden">{clusters[nb.up].short}</span>
-            </button>
-            <button
-              {...stop}
+            {/* the section waiting in each direction — labelled at first, icons once you're exploring */}
+            <EdgeButton dir="left" title={clusters[nb.left].title} compact={compact} onClick={() => flyBy(-1, 0)} stop={stop} className="left-3 top-1/2 -translate-y-1/2 md:left-5" />
+            <EdgeButton dir="right" title={clusters[nb.right].title} compact={compact} onClick={() => flyBy(1, 0)} stop={stop} className="right-3 top-1/2 -translate-y-1/2 md:right-5" />
+            <EdgeButton dir="up" title={clusters[nb.up].title} compact={compact} onClick={() => flyBy(0, -1)} stop={stop} className="left-1/2 top-[68px] -translate-x-1/2 md:top-[84px]" />
+            <EdgeButton
+              dir="down"
+              title={clusters[nb.down].title}
+              compact={compact}
               onClick={() => flyBy(0, 1)}
-              className={`${hint} bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2`}
-              data-cursor=""
-            >
-              ↓ <span className="hidden sm:inline">{clusters[nb.down].title}</span>
-              <span className="sm:hidden">{clusters[nb.down].short}</span>
-            </button>
+              stop={stop}
+              className="bottom-[max(20px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2"
+            />
 
             {/* mini-map: the whole board, with a frame showing what's on screen */}
-            <div className="absolute bottom-[max(20px,env(safe-area-inset-bottom))] left-3 z-10 md:left-5" {...stop}>
+            <div
+              className={`absolute bottom-[max(20px,env(safe-area-inset-bottom))] left-3 z-10 transition-opacity duration-500 hover:opacity-100 md:left-5 ${compact ? "opacity-70" : ""}`}
+              {...stop}
+            >
               <p className="label mb-2 hidden text-bone/60 md:block">Map</p>
               <div
                 className="relative grid grid-cols-3 gap-[2px] overflow-hidden rounded-md border border-bone/15 bg-ink/60 p-[2px] backdrop-blur"
@@ -534,5 +532,57 @@ export function ArchiveCanvas({
         />
       )}
     </>
+  );
+}
+
+const ROTATE = { left: 180, right: 0, up: -90, down: 90 } as const;
+
+function EdgeButton({
+  dir,
+  title,
+  compact,
+  onClick,
+  stop,
+  className,
+}: {
+  dir: keyof typeof ROTATE;
+  title: string;
+  compact: boolean;
+  onClick: () => void;
+  stop: { onPointerDown: (e: React.PointerEvent) => void; onPointerUp: (e: React.PointerEvent) => void };
+  className: string;
+}) {
+  const after = dir === "right";
+  return (
+    <button
+      {...stop}
+      onClick={onClick}
+      aria-label={`Go ${dir} to ${title}`}
+      title={compact ? title : undefined}
+      className={`group/e label pointer-events-auto absolute z-10 flex h-11 min-w-11 items-center justify-center rounded-full border border-bone/20 bg-ink/60 text-bone/90 shadow-[0_8px_30px_-10px_rgba(0,0,0,.8)] backdrop-blur transition-[background-color,border-color,color,padding] duration-500 hover:border-bone hover:bg-bone hover:text-ink focus-visible:border-bone ${
+        compact ? "px-[13px]" : "gap-2 px-4"
+      } ${className}`}
+      data-cursor=""
+    >
+      {!after && <Chevron rotate={ROTATE[dir]} />}
+      <span
+        className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-500 ease-[cubic-bezier(.16,1,.3,1)] ${
+          compact
+            ? "max-w-0 opacity-0 group-hover/e:mx-1 group-hover/e:max-w-[16rem] group-hover/e:opacity-100 group-focus-visible/e:mx-1 group-focus-visible/e:max-w-[16rem] group-focus-visible/e:opacity-100"
+            : "max-w-[16rem] opacity-100"
+        }`}
+      >
+        {title}
+      </span>
+      {after && <Chevron rotate={ROTATE[dir]} />}
+    </button>
+  );
+}
+
+function Chevron({ rotate }: { rotate: number }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0" style={{ transform: `rotate(${rotate}deg)` }}>
+      <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

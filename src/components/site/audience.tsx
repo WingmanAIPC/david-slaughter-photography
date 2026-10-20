@@ -26,9 +26,6 @@ export function AudienceSwitcher({ audiences }: { audiences: Audience[] }) {
           <h2 className="display text-[12vw] md:text-[6vw]">
             Who I <span className="serif-i">work</span> with
           </h2>
-          <p className="max-w-[40ch] text-sm leading-relaxed text-bone/60">
-            Different clients, same goal — authentic storytelling and real moments, captured with purpose.
-          </p>
         </div>
 
         <div role="tablist" aria-label="Clients" className="mb-10 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] md:gap-3">

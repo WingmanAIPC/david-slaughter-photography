@@ -17,9 +17,6 @@ export function ArchiveWindow({ clusters, total }: { clusters: ArchiveCluster[];
           <h2 className="display text-[12vw] md:text-[5.4vw]">
             The <span className="serif-i">archive</span>
           </h2>
-          <p className="mt-4 max-w-[44ch] text-sm leading-relaxed text-bone/60">
-            {total.toLocaleString()} images, grouped by what they are. Jump in and wander in any direction — it never runs out.
-          </p>
         </Reveal>
         <Link
           href="/explore"

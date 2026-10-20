@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { lockScroll } from "./smooth-scroll";
 import type { ClientPhoto } from "@/lib/photo-types";
@@ -19,6 +19,7 @@ export function Lightbox({
   title?: string;
 }) {
   const open = index !== null;
+  const pressedOutside = useRef(false);
   const go = useCallback(
     (d: number) => {
       if (index === null) return;
@@ -66,6 +67,14 @@ export function Lightbox({
           aria-modal="true"
           aria-label="Photo viewer"
           data-lenis-prevent
+          data-cursor="Close"
+          // clicking anywhere that isn't the photo or a control closes the viewer
+          // (the press must start outside too, so a swipe that ends off the photo doesn't close it)
+          onPointerDown={(e) => (pressedOutside.current = !(e.target as HTMLElement).closest("img, button, a"))}
+          onClick={(e) => {
+            if (!pressedOutside.current || (e.target as HTMLElement).closest("img, button, a")) return;
+            onClose();
+          }}
         >
           <div className="container-x flex h-16 shrink-0 items-center justify-between">
             <span className="label text-mute">{title}</span>
@@ -85,6 +94,7 @@ export function Lightbox({
                 alt=""
                 className="absolute inset-0 m-auto max-h-full max-w-[calc(100%-2rem)] select-none object-contain md:max-w-[calc(100%-10rem)]"
                 style={{ backgroundColor: p.color }}
+                data-cursor=""
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 1.01 }}
@@ -100,18 +110,27 @@ export function Lightbox({
             </AnimatePresence>
             <button
               onClick={() => go(-1)}
-              className="absolute inset-y-0 left-0 hidden w-1/3 md:block"
+              className="absolute left-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-bone/20 bg-ink/50 text-lg backdrop-blur transition-colors hover:border-bone hover:bg-bone hover:text-ink md:grid"
               aria-label="Previous photo"
-              data-cursor="Prev"
-            />
-            <button onClick={() => go(1)} className="absolute inset-y-0 right-0 hidden w-1/3 md:block" aria-label="Next photo" data-cursor="Next" />
+              data-cursor=""
+            >
+              ←
+            </button>
+            <button
+              onClick={() => go(1)}
+              className="absolute right-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-bone/20 bg-ink/50 text-lg backdrop-blur transition-colors hover:border-bone hover:bg-bone hover:text-ink md:grid"
+              aria-label="Next photo"
+              data-cursor=""
+            >
+              →
+            </button>
           </div>
 
           <div className="container-x flex h-16 shrink-0 items-center justify-between">
             <button onClick={() => go(-1)} className="label hover:text-accent-2" data-cursor="">
               ← Prev
             </button>
-            <span className="label hidden text-mute sm:inline">Swipe or use ← → keys</span>
+            <span className="label hidden text-mute sm:inline">Swipe, use ← → or click outside to close</span>
             <button onClick={() => go(1)} className="label hover:text-accent-2" data-cursor="">
               Next →
             </button>

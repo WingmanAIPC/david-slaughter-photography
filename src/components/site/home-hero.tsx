@@ -77,14 +77,6 @@ export function HomeHero({ slides, preload }: { slides: HeroSlide[]; preload: st
 
         <div>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-6 md:mb-7">
-            <motion.p
-              className="max-w-[34ch] text-[15px] leading-snug text-bone/85 md:text-lg"
-              initial={{ opacity: 0, y: 20 }}
-              animate={ready ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 1.1, ease: EASE, delay: 0.35 }}
-            >
-              Authentic storytelling and real moments — <span className="serif-i">captured with purpose.</span>
-            </motion.p>
 
             <motion.div
               className="flex items-center gap-5"
