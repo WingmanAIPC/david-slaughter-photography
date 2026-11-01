@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { motion, useScroll, useTransform } from "motion/react";
 import { EASE, RevealWords } from "./motion";
 
-export function CategoryHero({ src, title, kicker, count, audience }: { src: string; title: string; kicker: string; count: number; audience: string }) {
+export function CategoryHero({ src, title, kicker, audience }: { src: string; title: string; kicker: string; audience: string }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "22%"]);
@@ -31,13 +31,12 @@ export function CategoryHero({ src, title, kicker, count, audience }: { src: str
           <RevealWords text={title} delay={0.5} stagger={0.08} />
         </h1>
         <motion.div
-          className="mt-6 flex justify-between border-t border-bone/20 pt-4"
+          className="mt-6 border-t border-bone/20 pt-4"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1, duration: 1, ease: EASE }}
         >
           <span className="label text-bone/70">{audience}</span>
-          <span className="label text-bone/70">({count} images)</span>
         </motion.div>
       </div>
     </section>

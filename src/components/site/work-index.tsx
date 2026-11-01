@@ -5,16 +5,16 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import { EASE } from "./motion";
 
-export type WorkRow = { slug: string; title: string; kicker: string; count: number; cover: string; audience: string; strip: string[] };
+export type WorkRow = { slug: string; title: string; kicker: string; cover: string; audience: string; strip: string[] };
 
 /** Light "projects" index: list on the right, sticky preview on the left that follows hover. */
-export function WorkIndex({ rows, total }: { rows: WorkRow[]; total: number }) {
+export function WorkIndex({ rows }: { rows: WorkRow[] }) {
   const [active, setActive] = useState(0);
   return (
     <section data-theme="light" className="min-h-screen bg-paper pt-28 text-ink md:pt-36">
       <div className="container-x">
         <div className="flex items-baseline justify-between border-b border-ink/15 pb-6">
-          <h1 className="display text-[15vw] md:text-[8vw]">Work</h1>
+          <h1 className="display text-[15vw] md:text-[8vw]">Portfolio</h1>
           <span className="serif-i text-3xl md:text-5xl">({rows.length})</span>
         </div>
 
@@ -34,9 +34,8 @@ export function WorkIndex({ rows, total }: { rows: WorkRow[]; total: number }) {
                   }}
                 />
               ))}
-              <div className="absolute bottom-0 left-0 right-0 z-10 flex justify-between bg-gradient-to-t from-ink/70 to-transparent p-5 text-bone">
+              <div className="absolute bottom-0 left-0 right-0 z-10 bg-gradient-to-t from-ink/70 to-transparent p-5 text-bone">
                 <span className="label">{rows[active].kicker}</span>
-                <span className="label">{rows[active].count} images</span>
               </div>
             </div>
           </div>
@@ -57,19 +56,16 @@ export function WorkIndex({ rows, total }: { rows: WorkRow[]; total: number }) {
                   className="group block py-5 md:py-6"
                   data-cursor="Open"
                 >
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="flex items-baseline gap-4">
-                      <span className="label w-6 text-mute-2">{String(n + 1).padStart(2, "0")}</span>
-                      <span
-                        className={`text-[8vw] leading-none tracking-[-0.035em] transition-all duration-500 md:text-[3vw] ${
-                          active === n ? "serif-i text-ink" : "font-medium uppercase text-ink/70"
-                        }`}
-                      >
-                        {r.title}
-                      </span>
+                  <span className="flex items-baseline gap-4">
+                    <span className="label w-6 text-mute-2">{String(n + 1).padStart(2, "0")}</span>
+                    <span
+                      className={`text-[8vw] leading-none tracking-[-0.035em] transition-all duration-500 md:text-[3vw] ${
+                        active === n ? "serif-i text-ink" : "font-medium uppercase text-ink/70"
+                      }`}
+                    >
+                      {r.title}
                     </span>
-                    <span className="label text-mute-2">({r.count})</span>
-                  </div>
+                  </span>
                   <div className="mt-2 flex justify-between pl-10">
                     <span className="text-sm text-mute-2">{r.audience}</span>
                     <span className={`label transition-opacity ${active === n ? "opacity-100" : "opacity-0"}`}>View →</span>
@@ -85,7 +81,6 @@ export function WorkIndex({ rows, total }: { rows: WorkRow[]; total: number }) {
             ))}
           </ul>
         </div>
-        <p className="label border-t border-ink/15 py-8 text-mute-2">{total.toLocaleString()} images across every category</p>
       </div>
     </section>
   );

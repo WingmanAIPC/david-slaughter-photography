@@ -62,7 +62,7 @@ export function Preloader({ images, onDone }: { images: string[]; onDone?: () =>
           transition={{ duration: 1.1, ease: [0.76, 0, 0.24, 1] }}
         >
           <div className="flex items-start justify-between">
-            <span className="label !tracking-[0.3em]">David Slaughter</span>
+            <img src="/logo.png" alt="David Slaughter" width={1304} height={341} className="h-auto w-[min(46vw,300px)]" />
             <span className="label text-mute">Photographer — Cincinnati</span>
           </div>
 

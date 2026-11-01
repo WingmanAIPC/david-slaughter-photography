@@ -19,7 +19,6 @@ const TAGS = [
   "estimate_table",
   "estimate_total",
   "booking_link",
-  "brochure_link",
   "invoice_number",
   "invoice_total",
   "amount_due",

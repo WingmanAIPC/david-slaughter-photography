@@ -5,7 +5,6 @@ import { defaultFrom, emailProvider } from "@/lib/email";
 import { domainStatus } from "@/lib/resend-domain";
 import { stripeEnabled, webhookStatus } from "@/lib/stripe";
 import { calendarFeedUrl } from "@/lib/calendar";
-import { siteUrl } from "@/lib/site";
 import { checkEmailDomainAction, connectStripeWebhookAction, saveBusinessAction } from "../../actions";
 
 export const metadata = { title: "Settings" };
@@ -70,8 +69,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <input name="paymentTermsDays" type="number" min={0} defaultValue={b.paymentTermsDays} className="field" />
               </label>
               <label className="sm:col-span-2">
-                <L>HoneyBook booking link (used in emails, quotes and the brochure)</L>
-                <input name="honeybook" defaultValue={b.honeybook} className="field" />
+                <L>HoneyBook link (every “Get in touch” button on the website, plus emails, quotes and the brochure)</L>
+                <input name="honeybook" type="url" defaultValue={b.honeybook} className="field" />
+              </label>
+              <label className="sm:col-span-2">
+                <L>Zenfolio client gallery link (the “Client gallery access” links on the website)</L>
+                <input name="clientGalleries" type="url" defaultValue={b.clientGalleries} className="field" />
               </label>
               <label className="sm:col-span-2">
                 <L>Invoice footer</L>
@@ -185,10 +188,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <a href="/brochure.pdf" target="_blank" className="btn btn-ghost">
                   Open ↗
                 </a>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span>Public estimator</span>
-                <CopyButton text={siteUrl("/estimate")} label="Copy" />
               </div>
             </div>
           </Card>

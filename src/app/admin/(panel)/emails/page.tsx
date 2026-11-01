@@ -9,8 +9,8 @@ import { runAutomationsAction, toggleTemplateAction } from "../../actions";
 export const metadata = { title: "Emails & automations" };
 
 const triggerText: Record<string, (d: number) => string> = {
-  "inquiry.created": () => "Instantly, when someone submits an inquiry or estimate",
-  "inquiry.admin": () => "Instantly, to you, for every new inquiry",
+  "inquiry.created": () => "When you add a booking and tick the email box",
+  "inquiry.admin": () => "Not sent automatically: new inquiries come through HoneyBook",
   "inquiry.followup": (d) => `${d} day${d === 1 ? "" : "s"} after an inquiry that’s still New or Quoted`,
   "booking.confirmed": () => "When you mark a booking as Booked",
   "booking.reminder": (d) => `${d} day${d === 1 ? "" : "s"} before a booked shoot`,

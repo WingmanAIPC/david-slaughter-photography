@@ -5,7 +5,6 @@ import { fulfillSession, payOptions, stripeEnabled } from "@/lib/stripe";
 import { isAdmin } from "@/lib/auth";
 import { money } from "@/lib/pricing";
 import { fmtDate } from "@/lib/format";
-import { site } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Invoice", robots: { index: false, follow: false } };
@@ -201,7 +200,7 @@ export default async function InvoicePublicPage({
                 </p>
               )}
               {isQuote && (
-                <a href={site.honeybook} target="_blank" rel="noopener noreferrer" className="label mt-6 block rounded-full bg-bone px-5 py-4 text-center text-ink hover:bg-accent hover:text-white">
+                <a href={business.honeybook} target="_blank" rel="noopener noreferrer" className="label mt-6 block rounded-full bg-bone px-5 py-4 text-center text-ink hover:bg-accent hover:text-white">
                   Book this date ↗
                 </a>
               )}

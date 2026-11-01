@@ -11,7 +11,9 @@ export type MenuItem = { href: string; label: string; image: string };
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function Nav({ items }: { items: MenuItem[] }) {
+type Links = { honeybook: string; clientGalleries: string };
+
+export function Nav({ items, links }: { items: MenuItem[]; links: Links }) {
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [solid, setSolid] = useState(false);
@@ -88,12 +90,11 @@ export function Nav({ items }: { items: MenuItem[] }) {
           <nav className="hidden min-w-0 flex-1 items-center justify-center gap-6 lg:flex xl:gap-8" aria-label="Primary">
             {(
               [
-                ["/work", "Work", ""],
-                ["/work/sports", "Sports", "hidden xl:inline"],
+                ["/work", "Portfolio", ""],
                 ["/work/weddings", "Weddings", "hidden xl:inline"],
-                ["/explore", "Archive", ""],
+                ["/work/seniors", "Seniors", "hidden xl:inline"],
+                ["/work/sports", "Sports", "hidden xl:inline"],
                 ["/about", "About", ""],
-                ["/estimate", "Estimate", "hidden xl:inline"],
               ] as const
             ).map(([href, label, show]) => (
               <Link
@@ -104,11 +105,14 @@ export function Nav({ items }: { items: MenuItem[] }) {
                 {label}
               </Link>
             ))}
+            <a href={links.clientGalleries} target="_blank" rel="noopener noreferrer" className="label link-u whitespace-nowrap opacity-70 transition-opacity hover:opacity-100">
+              Client galleries ↗
+            </a>
           </nav>
 
           <div className="z-10 flex shrink-0 items-center gap-2 sm:gap-3">
             <a
-              href={site.honeybook}
+              href={links.honeybook}
               target="_blank"
               rel="noopener noreferrer"
               className={`label group hidden items-center gap-2 rounded-full px-4 py-2.5 transition-colors duration-500 hover:bg-accent hover:text-white sm:flex ${
@@ -116,7 +120,7 @@ export function Nav({ items }: { items: MenuItem[] }) {
               }`}
               data-cursor=""
             >
-              Book a date
+              Get in touch
               <span className="inline-block transition-transform duration-500 group-hover:translate-x-0.5">→</span>
             </a>
             <button
@@ -138,12 +142,12 @@ export function Nav({ items }: { items: MenuItem[] }) {
         </div>
       </motion.header>
 
-      <AnimatePresence>{open && <MenuOverlay items={items} onClose={() => setOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{open && <MenuOverlay items={items} links={links} onClose={() => setOpen(false)} />}</AnimatePresence>
     </>
   );
 }
 
-function MenuOverlay({ items, onClose }: { items: MenuItem[]; onClose: () => void }) {
+function MenuOverlay({ items, links, onClose }: { items: MenuItem[]; links: Links; onClose: () => void }) {
   const [active, setActive] = useState(0);
   return (
     <motion.div
@@ -191,7 +195,7 @@ function MenuOverlay({ items, onClose }: { items: MenuItem[]; onClose: () => voi
                 >
                   <span className="label w-6 text-mute">{String(i + 1).padStart(2, "0")}</span>
                   <span
-                    className={`text-[12vw] leading-[0.9] transition-all duration-500 sm:text-[8vw] md:text-[min(5.4vw,8.4vh)] ${
+                    className={`text-[8.6vw] leading-[1] transition-all duration-500 sm:text-[6.6vw] md:text-[min(5vw,7.8vh)] md:leading-[0.95] ${
                       active === i ? "serif-i translate-x-2 text-bone" : "display text-bone/45"
                     }`}
                   >
@@ -210,25 +214,27 @@ function MenuOverlay({ items, onClose }: { items: MenuItem[]; onClose: () => voi
           exit={{ opacity: 0, transition: { duration: 0.2 } }}
         >
           <div>
-            <p className="label text-mute">Email</p>
-            <a href={`mailto:${site.email}`} className="link-u mt-2 inline-block text-sm">
-              {site.email}
+            <p className="label text-mute">Studio</p>
+            <Link href="/about" onClick={onClose} className="link-u mt-2 inline-block text-sm">
+              About David
+            </Link>
+          </div>
+          <div>
+            <p className="label text-mute">Clients</p>
+            <a href={links.clientGalleries} target="_blank" rel="noopener noreferrer" className="link-u mt-2 inline-block text-sm">
+              Client gallery access ↗
+            </a>
+          </div>
+          <div>
+            <p className="label text-mute">Inquiries</p>
+            <a href={links.honeybook} target="_blank" rel="noopener noreferrer" className="link-u mt-2 inline-block text-sm">
+              Get in touch ↗
             </a>
           </div>
           <div>
             <p className="label text-mute">Instagram</p>
             <a href={site.instagram} target="_blank" rel="noopener noreferrer" className="link-u mt-2 inline-block text-sm">
               {site.instagramHandle}
-            </a>
-          </div>
-          <div>
-            <p className="label text-mute">Based in</p>
-            <p className="mt-2 text-sm">{site.location}</p>
-          </div>
-          <div>
-            <p className="label text-mute">Clients</p>
-            <a href={site.clientGalleries} target="_blank" rel="noopener noreferrer" className="link-u mt-2 inline-block text-sm">
-              Find your gallery ↗
             </a>
           </div>
         </motion.div>

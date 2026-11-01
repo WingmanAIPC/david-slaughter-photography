@@ -1,6 +1,6 @@
 # David Slaughter Photography
 
-Portfolio site + booking studio for davidslaughter.net. Next.js 15, Tailwind 4, Motion, Lenis, libSQL, Stripe and React-PDF.
+Portfolio site + client studio for davidslaughter.net. Next.js 15, Tailwind 4, Motion, Lenis, libSQL, Stripe and React-PDF.
 
 ## What's in it
 
@@ -8,25 +8,29 @@ Portfolio site + booking studio for davidslaughter.net. Next.js 15, Tailwind 4, 
 
 | Page | What it does |
 | --- | --- |
-| `/` | Preloader, cinematic hero slideshow, scroll-lit approach statement, hover-to-reveal category index, pinned horizontal "Selected work", audience switcher (athletic directors · couples · parents · agencies), about teaser with behind-the-scenes marquee, testimonials, booking CTA |
-| `/work` | Category index — hover a category to swap the preview |
-| `/work/sports` | Draggable floating photo canvas (auto-drifts on phones), process, FAQ, full gallery |
-| `/work/[category]` | Hero, intro, process/FAQ where relevant, masonry gallery with filters, lightbox and progressive loading |
-| `/about` | Bio, stats, 40+ behind-the-scenes photos, mission work, projects & press |
-| `/estimate` | Instant quote estimator — live total, availability-aware date picker, emails the estimate + brochure |
-| `/book` | HoneyBook booking link, estimator, and an inquiry form |
+| `/` | Preloader, signature logo over a hero slideshow David picks, "Photographed experiences" category index, companies & schools, client gallery access, about teaser with behind-the-scenes marquee, testimonials |
+| `/work` | Portfolio index — hover a category to swap the preview |
+| `/work/sports` | Draggable floating photo canvas (auto-drifts on phones), David's picks start mid-canvas; process, FAQ, full portfolio |
+| `/work/[category]` | Hero, intro, process/FAQ where relevant, masonry portfolio with filters, lightbox and progressive loading |
+| `/about` | Bio, stats, 40+ behind-the-scenes photos, mission work with photos of each place |
 | `/i/[token]` | Private invoice link — view, download PDF, pay deposit or balance with Stripe |
-| `/brochure.pdf` | Auto-generated brochure built from current pricing |
+
+There's no public pricing, estimator or booking form. Every "Get in touch" button goes to HoneyBook, and "Client gallery access" goes to Zenfolio. `/book` and `/estimate` redirect to HoneyBook, and `/explore` and `/work/projects` redirect to `/work`.
 
 **Admin (`/admin`)**
 
 - **Dashboard** — new requests, upcoming shoots, outstanding and recent payments, latest emails
-- **Bookings** — a pipeline (new → contacted → quoted → booked → completed / declined), details, private notes, estimate, email history and one-click "send email"
+- **Website** — what the public site shows, live on save:
+  - the landing page slideshow (up to 10 photos)
+  - the photos shown first in each portfolio (the first is its cover, and it also appears on the home page board and in the menu)
+  - the photos under each mission place on the About page
+  - the companies & schools lists
+- **Bookings** — filled by hand now that inquiries come through HoneyBook: a pipeline (new → contacted → quoted → booked → completed / declined), details, private notes, estimate, email history and one-click "send email"
 - **Calendar** — month view of shoots, holds and blocked days. Blocked days are greyed out on the public date picker. A private iCal feed syncs to Google or Apple Calendar.
 - **Invoices & quotes** — create one from a booking's estimate or from scratch. Each has a copyable client link, a PDF, a deposit %, and payments recorded manually or through Stripe.
 - **Emails & automations** — nine editable templates with on/off toggles, delays and brochure attachments, plus a live preview and an outbox:
-  - auto-reply with brochure
-  - new-inquiry alert
+  - auto-reply with brochure (sent when you add a booking and tick the box)
+  - new-inquiry alert (no longer fires: inquiries come through HoneyBook)
   - 3-day follow-up
   - booking confirmation
   - shoot reminder
@@ -34,10 +38,10 @@ Portfolio site + booking studio for davidslaughter.net. Next.js 15, Tailwind 4, 
   - invoice reminder
   - payment receipt
   - thank-you
-- **Pricing & estimator** — edit packages, add-ons, travel zones, deposit and tax. Changes flow into the estimator, the brochure and the invoice line-item picker.
-- **Settings** — business details plus connection status for email, Stripe, the database and cron
+- **Pricing** — edit packages, add-ons, travel zones, deposit and tax. Changes flow into the brochure and the invoice line-item picker. Prices aren't shown on the public site, and `/brochure.pdf` only opens for a signed-in admin.
+- **Settings** — business details, the HoneyBook and Zenfolio links used across the site, and connection status for email, Stripe, the database and cron
 
-> The starting prices are placeholders. Set real prices in **Admin → Pricing** before launch.
+> The starting prices are placeholders. Set real prices in **Admin → Pricing** before sending quotes.
 
 ## Run it locally
 
@@ -78,13 +82,15 @@ These are set by hand, Production only:
 
    Alternatively, swap `STRIPE_SECRET_KEY` for a live key. The webhook registers itself on the first checkout.
 3. **Prices.** Set real prices in Admin → Pricing. The defaults are placeholders.
-4. **Domain.** Point davidslaughter.net at Vercel when ready (see DNS_SETUP.md).
+4. **Companies & schools.** The list in Admin → Website is a starter built from names in David's photo files. David needs to confirm or replace it.
+5. **Client galleries, before the domain moves.** The Zenfolio link currently redirects to `davidslaughter.net/find-your-event`, because davidslaughter.net is Zenfolio's custom domain. Once that domain points at Vercel, that redirect lands on this site instead of the gallery sign-in. Before switching DNS, move Zenfolio to a subdomain such as `galleries.davidslaughter.net`, or remove its custom domain, then update the link in Admin → Settings and test a client sign-in.
+6. **Domain.** Point davidslaughter.net at Vercel when ready (see DNS_SETUP.md).
 
 Other providers also work: any SMTP inbox (`SMTP_HOST` / `SMTP_USER` / `SMTP_PASS`) or Postgres/Supabase (`DATABASE_URL=postgres://…`, using the transaction pooler).
 
 ## Images
 
-All 2,046 images were pulled from davidslaughter.net's public pages and galleries. They are converted to WebP (1600px full size plus 720px thumbnails) in `public/work/<category>/`. The manifest is `src/data/photos.json`. Password- and email-gated client galleries were not downloaded.
+All 1,954 images were pulled from davidslaughter.net's public pages and galleries. They are converted to WebP (1600px full size plus 720px thumbnails) in `public/work/<category>/`. The manifest is `src/data/photos.json`. Password- and email-gated client galleries were not downloaded.
 
 To re-process a fresh export:
 
@@ -96,6 +102,8 @@ At about 400 MB, the images are fine for Vercel, but a CDN (Vercel Blob or Cloud
 
 ## Where to edit content
 
-- `src/data/categories.ts` — category titles, intros, bullets, process steps, FAQs and cover photos (by photo ID prefix)
-- `src/lib/site.ts` — name, email, Instagram, HoneyBook link and stats
+- **Admin → Website** — hero slideshow, portfolio lead photos, mission photos, companies & schools. Stored in the `site_content` setting; defaults are in `src/lib/content.ts`.
+- `src/data/categories.ts` — category order, titles, intros, bullets, process steps, FAQs and default cover photos (by photo ID prefix)
+- `src/data/mission.ts` — mission places, their copy and the photos of each place
+- `src/lib/site.ts` — name, email, Instagram and stats, plus the default HoneyBook and Zenfolio links (the live ones are in Admin → Settings)
 - `src/lib/seed.ts` — default email templates (after first run, edit them in the admin instead)

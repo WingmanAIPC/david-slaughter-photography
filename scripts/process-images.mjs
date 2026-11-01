@@ -29,7 +29,6 @@ const GALLERY_TO_CATEGORY = {
   "business-portfolio": "portraits",
   "student-portfolio": "seniors",
   "2025-highschool-camp": "community",
-  "2024-zoo-project": "projects",
 };
 
 // Zenfolio page -> site category, for images placed directly on pages

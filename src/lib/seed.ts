@@ -9,6 +9,7 @@ export type Business = {
   address: string;
   instagram: string;
   honeybook: string;
+  clientGalleries: string;
   invoicePrefix: string;
   paymentTermsDays: number;
   invoiceFooter: string;
@@ -22,6 +23,7 @@ export const defaultBusiness: Business = {
   address: "Cincinnati, Ohio",
   instagram: site.instagramHandle,
   honeybook: site.honeybook,
+  clientGalleries: site.clientGalleries,
   invoicePrefix: "DS",
   paymentTermsDays: 14,
   invoiceFooter: "Thank you for trusting me with your story.",

@@ -43,28 +43,24 @@ export function Gallery({
       <div className="container-x">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <h2 className="display text-[11vw] md:text-[5vw]">
-            The <span className="serif-i">gallery</span>
+            The <span className="serif-i">portfolio</span>
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            {filters && filters.length > 1 && (
-              <>
-                {[{ key: "all", label: "All" }, ...filters].map((f) => (
-                  <button
-                    key={f.key}
-                    onClick={() => setFilter(f.key)}
-                    className={`label rounded-full border px-4 py-2.5 transition-colors ${
-                      filter === f.key ? "border-bone bg-bone text-ink" : "border-bone/20 text-bone/70 hover:border-bone/60"
-                    }`}
-                    data-cursor=""
-                  >
-                    {f.label}
-                    <span className="ml-2 opacity-50">{f.key === "all" ? photos.length : photos.filter((p) => p.g === f.key).length}</span>
-                  </button>
-                ))}
-              </>
-            )}
-            <span className="label ml-2 text-mute">({list.length} images)</span>
-          </div>
+          {filters && filters.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {[{ key: "all", label: "All" }, ...filters].map((f) => (
+                <button
+                  key={f.key}
+                  onClick={() => setFilter(f.key)}
+                  className={`label rounded-full border px-4 py-2.5 transition-colors ${
+                    filter === f.key ? "border-bone bg-bone text-ink" : "border-bone/20 text-bone/70 hover:border-bone/60"
+                  }`}
+                  data-cursor=""
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="columns-2 gap-2 md:columns-3 md:gap-3 xl:columns-4">
@@ -97,7 +93,7 @@ export function Gallery({
         {count < list.length && (
           <div className="mt-10 flex justify-center">
             <button onClick={() => setCount((c) => c + PAGE * 2)} className="label rounded-full border border-bone/25 px-6 py-3 hover:border-bone">
-              Load more ({list.length - count})
+              Load more
             </button>
           </div>
         )}

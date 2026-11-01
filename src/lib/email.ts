@@ -105,7 +105,6 @@ export async function buildVars(ctx: { booking?: Booking | null; invoice?: Invoi
     business_email: business.email,
     business_instagram: business.instagram,
     booking_link: business.honeybook,
-    brochure_link: siteUrl("/brochure.pdf"),
     site_link: siteUrl(),
   };
   const b = ctx.booking;

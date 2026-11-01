@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 
 const items = [
   { href: "/admin", label: "Dashboard", icon: "◐" },
+  { href: "/admin/website", label: "Website", icon: "▣" },
   { href: "/admin/bookings", label: "Bookings", icon: "◎", badge: "new" },
   { href: "/admin/calendar", label: "Calendar", icon: "▦" },
   { href: "/admin/invoices", label: "Invoices", icon: "▤" },
   { href: "/admin/emails", label: "Emails & automations", icon: "✉" },
-  { href: "/admin/pricing", label: "Pricing & estimator", icon: "$" },
+  { href: "/admin/pricing", label: "Pricing", icon: "$" },
   { href: "/admin/settings", label: "Settings", icon: "⚙" },
 ];
 

@@ -29,11 +29,15 @@ import { calculateEstimate, type Pricing } from "@/lib/pricing";
 import { addDaysISO, todayISO } from "@/lib/format";
 import { getBusiness } from "@/lib/repo";
 import type { Business } from "@/lib/seed";
+import { photoSection, readContent } from "@/lib/content";
 
 const str = (f: FormData, k: string) => {
   const v = f.get(k);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 };
+
+/** A textarea with one entry per line */
+const lines = (f: FormData, k: string) => [...new Set(String(f.get(k) ?? "").split("\n").map((l) => l.trim()).filter(Boolean))];
 
 // ── Auth ────────────────────────────────────────────────────────────
 
@@ -289,6 +293,27 @@ export async function runAutomationsAction() {
   redirect(`/admin/emails?ran=${encodeURIComponent(JSON.stringify(summary))}`);
 }
 
+// ── Website ─────────────────────────────────────────────────────────
+
+export async function saveSitePhotosAction(key: string, ids: string[]) {
+  await requireAdmin();
+  const section = photoSection(key, await readContent());
+  if (!section) throw new Error("Unknown section");
+  const allowed = new Set(section.library.map((p) => p.id));
+  const picked = [...new Set(ids)].filter((id) => allowed.has(id)).slice(0, section.max);
+  await setSetting("site_content", section.apply(picked));
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function saveClientsAction(form: FormData) {
+  await requireAdmin();
+  const content = await readContent();
+  await setSetting("site_content", { ...content, companies: lines(form, "companies"), schools: lines(form, "schools") });
+  revalidatePath("/", "layout");
+  redirect("/admin/website?saved=1");
+}
+
 // ── Settings & pricing ──────────────────────────────────────────────
 
 export async function savePricingAction(json: string) {
@@ -311,13 +336,14 @@ export async function saveBusinessAction(form: FormData) {
     address: str(form, "address") ?? current.address,
     instagram: str(form, "instagram") ?? current.instagram,
     honeybook: str(form, "honeybook") ?? current.honeybook,
+    clientGalleries: str(form, "clientGalleries") ?? current.clientGalleries,
     invoicePrefix: (str(form, "invoicePrefix") ?? current.invoicePrefix).toUpperCase(),
     paymentTermsDays: Number(form.get("paymentTermsDays") ?? current.paymentTermsDays) || 14,
     invoiceFooter: str(form, "invoiceFooter") ?? current.invoiceFooter,
     followupDays: Number(form.get("followupDays") ?? current.followupDays) || 3,
   };
   await setSetting("business", next);
-  revalidatePath("/admin/settings");
+  revalidatePath("/", "layout"); // the public site reads the HoneyBook and Zenfolio links
   redirect("/admin/settings?saved=1");
 }
 

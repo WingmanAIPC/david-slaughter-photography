@@ -122,30 +122,19 @@ export function HomeHero({ slides, preload }: { slides: HeroSlide[]; preload: st
             </motion.div>
           </div>
 
-          <h1 className="display select-none text-bone" aria-label="David Slaughter">
-            <span className="block overflow-hidden text-[7vw] leading-[0.9] md:text-[5.2vw]">
-              <motion.span
-                className="block"
-                initial={{ y: "100%" }}
-                animate={ready ? { y: "0%" } : {}}
-                transition={{ duration: 1.2, ease: EASE, delay: 0.05 }}
-              >
-                David
-              </motion.span>
-            </span>
-            <span className="-ml-[0.04em] flex overflow-hidden text-[16.6vw] leading-[0.8]">
-              {"Slaughter".split("").map((ch, n) => (
-                <motion.span
-                  key={n}
-                  className="inline-block"
-                  initial={{ y: "102%" }}
-                  animate={ready ? { y: "0%" } : {}}
-                  transition={{ duration: 1.25, ease: EASE, delay: 0.1 + n * 0.045 }}
-                >
-                  {ch}
-                </motion.span>
-              ))}
-            </span>
+          {/* the signature writes itself on, left to right */}
+          <h1 className="select-none" aria-label="David Slaughter">
+            <motion.img
+              src="/logo.png"
+              alt=""
+              width={1304}
+              height={341}
+              draggable={false}
+              className="h-auto w-full drop-shadow-[0_2px_18px_rgba(0,0,0,.5)] md:w-[min(74%,190vh)]"
+              initial={{ clipPath: "inset(-5% 100% -5% 0)" }}
+              animate={ready ? { clipPath: "inset(-5% 0% -5% 0)" } : {}}
+              transition={{ duration: 1.9, ease: [0.65, 0, 0.35, 1], delay: 0.1 }}
+            />
           </h1>
 
           <div className="mt-4 flex items-center justify-between border-t border-bone/20 pt-4 text-bone/70">

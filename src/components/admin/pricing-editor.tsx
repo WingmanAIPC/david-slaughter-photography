@@ -24,7 +24,7 @@ export function PricingEditor({ initial, save }: { initial: Pricing; save: (json
   return (
     <div className="space-y-6">
       <div className="sticky top-0 z-10 -mx-1 flex items-center justify-between gap-3 bg-paper/90 px-1 py-2 backdrop-blur">
-        <p className="text-sm text-mute-2">Changes update the public estimator, the brochure PDF and the invoice line-item picker.</p>
+        <p className="text-sm text-mute-2">Changes update the brochure PDF and the invoice line-item picker. Prices aren’t shown on the public site.</p>
         <button
           className="btn btn-dark"
           disabled={pending}

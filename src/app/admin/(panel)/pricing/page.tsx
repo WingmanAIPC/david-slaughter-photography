@@ -3,18 +3,17 @@ import { PricingEditor } from "@/components/admin/pricing-editor";
 import { getPricing } from "@/lib/repo";
 import { savePricingAction } from "../../actions";
 
-export const metadata = { title: "Pricing & estimator" };
+export const metadata = { title: "Pricing" };
 
 export default async function PricingPage() {
   const pricing = await getPricing();
   return (
     <>
       <PageHeader
-        title="Pricing & estimator"
+        title="Pricing"
         sub={
           <>
-            The packages clients see in the <a href="/estimate" target="_blank" className="underline">instant estimator</a> and{" "}
-            <a href="/brochure.pdf" target="_blank" className="underline">brochure</a>.
+            The packages behind your quotes, invoices and <a href="/brochure.pdf" target="_blank" className="underline">brochure</a>.
           </>
         }
       />

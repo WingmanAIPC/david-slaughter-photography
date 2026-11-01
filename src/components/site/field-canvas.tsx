@@ -23,13 +23,14 @@ export function FieldCanvas({
   filters,
   title,
   kicker,
-  count,
+  lead,
 }: {
   photos: ClientPhoto[];
   filters?: { key: string; label: string }[];
   title: string;
   kicker: string;
-  count: number;
+  /** ids of the photos David wants seen first: they start mid-canvas, in front */
+  lead: string[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ vw: 1440, vh: 900 });
@@ -64,21 +65,26 @@ export function FieldCanvas({
 
   const placed = useMemo<Placed[]>(() => {
     const r = rng(seed * 97 + filter.length * 13);
-    const shuffled = [...pool];
+    const chosen = pool.filter((p) => lead.includes(p.id));
+    const shuffled = pool.filter((p) => !lead.includes(p.id));
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(r() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
+    const ordered = [...chosen, ...shuffled];
     const cols = mobile ? 5 : 8;
     const rows = mobile ? 6 : 7;
     const cw = W / cols;
     const ch = H / rows;
+    // fill from the middle outward: the view starts at the centre of the field
+    const cells = Array.from({ length: cols * rows }, (_, i) => ({ col: i % cols, row: Math.floor(i / cols) })).sort(
+      (a, b) => Math.hypot(a.col - (cols - 1) / 2, a.row - (rows - 1) / 2) - Math.hypot(b.col - (cols - 1) / 2, b.row - (rows - 1) / 2)
+    );
     const out: Placed[] = [];
-    for (let i = 0; i < Math.min(cols * rows, shuffled.length); i++) {
-      const p = shuffled[i];
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const depth = 0.55 + r() * 0.9;
+    for (let i = 0; i < Math.min(cols * rows, ordered.length); i++) {
+      const p = ordered[i];
+      const { col, row } = cells[i];
+      const depth = i < chosen.length ? 1 + r() * 0.4 : 0.55 + r() * 0.9;
       const base = (mobile ? 84 : 120) + r() * (mobile ? 60 : 110);
       const ratio = p.w / p.h;
       const w = ratio >= 1 ? base * 1.25 : base;
@@ -94,7 +100,7 @@ export function FieldCanvas({
       });
     }
     return out.sort((a, b) => a.depth - b.depth);
-  }, [pool, seed, W, H, mobile, filter.length]);
+  }, [pool, lead, seed, W, H, mobile, filter.length]);
 
   // center the world when its size changes; on touch screens drift slowly instead of
   // capturing swipes, so the page can still scroll past the canvas
@@ -188,7 +194,7 @@ export function FieldCanvas({
       {/* controls */}
       <div className="absolute left-0 right-0 top-20 z-20 container-x flex items-center justify-between md:top-24">
         <span className="label flex items-center gap-2 rounded-full bg-ink/50 px-3 py-2 text-bone/80 backdrop-blur">
-          <span className="inline-block h-1.5 w-1.5 animate-blink rounded-full bg-accent-2" /> {touch ? "Tap a photo" : "Drag to explore"} · {count} images
+          <span className="inline-block h-1.5 w-1.5 animate-blink rounded-full bg-accent-2" /> {touch ? "Tap a photo" : "Drag to explore"}
         </span>
         <div className="flex gap-2">
           <button onClick={shuffle} className="label rounded-full border border-bone/25 bg-ink/50 px-4 py-2 backdrop-blur hover:border-bone" data-cursor="">

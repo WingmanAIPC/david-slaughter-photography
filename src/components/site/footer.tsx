@@ -3,7 +3,7 @@ import { site } from "@/lib/site";
 import { categories } from "@/data/categories";
 import { Magnetic, RevealWords } from "./motion";
 
-export function Footer({ ctaImage }: { ctaImage: string }) {
+export function Footer({ ctaImage, links }: { ctaImage: string; links: { honeybook: string; clientGalleries: string } }) {
   return (
     <footer className="relative overflow-hidden bg-ink text-bone">
       {/* CTA */}
@@ -19,37 +19,26 @@ export function Footer({ ctaImage }: { ctaImage: string }) {
               <RevealWords text="your story." delay={0.15} />
             </span>
           </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <Magnetic>
-              <a
-                href={site.honeybook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="label group flex items-center gap-3 rounded-full bg-bone px-7 py-5 text-ink transition-colors duration-300 hover:bg-accent hover:text-white"
-                data-cursor=""
-              >
-                Check availability & book
-                <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
-              </a>
-            </Magnetic>
-            <Magnetic>
-              <Link
-                href="/estimate"
-                className="label flex items-center gap-3 rounded-full border border-bone/30 px-7 py-5 transition-colors hover:border-bone"
-                data-cursor=""
-              >
-                Instant estimate
-              </Link>
-            </Magnetic>
-          </div>
+          <Magnetic>
+            <a
+              href={links.honeybook}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="label group flex items-center gap-3 rounded-full bg-bone px-7 py-5 text-ink transition-colors duration-300 hover:bg-accent hover:text-white"
+              data-cursor=""
+            >
+              Get in touch
+              <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
+            </a>
+          </Magnetic>
         </div>
       </section>
 
       <div className="container-x grid grid-cols-2 gap-10 border-t border-bone/10 py-14 md:grid-cols-4">
         <div>
-          <p className="label mb-4 text-mute">Work</p>
+          <p className="label mb-4 text-mute">Portfolio</p>
           <ul className="space-y-2 text-sm">
-            {categories.slice(0, 7).map((c) => (
+            {categories.map((c) => (
               <li key={c.slug}>
                 <Link href={`/work/${c.slug}`} className="link-u text-bone/80 hover:text-bone">
                   {c.title}
@@ -62,9 +51,7 @@ export function Footer({ ctaImage }: { ctaImage: string }) {
           <p className="label mb-4 text-mute">Studio</p>
           <ul className="space-y-2 text-sm">
             <li><Link href="/about" className="link-u text-bone/80 hover:text-bone">About David</Link></li>
-            <li><Link href="/estimate" className="link-u text-bone/80 hover:text-bone">Quote estimator</Link></li>
-            <li><Link href="/book" className="link-u text-bone/80 hover:text-bone">Book / inquire</Link></li>
-            <li><a href="/brochure.pdf" target="_blank" className="link-u text-bone/80 hover:text-bone">Brochure (PDF)</a></li>
+            <li><a href={links.honeybook} target="_blank" rel="noopener noreferrer" className="link-u text-bone/80 hover:text-bone">Get in touch ↗</a></li>
           </ul>
         </div>
         <div>
@@ -79,7 +66,7 @@ export function Footer({ ctaImage }: { ctaImage: string }) {
         <div>
           <p className="label mb-4 text-mute">Clients</p>
           <ul className="space-y-2 text-sm">
-            <li><a href={site.clientGalleries} target="_blank" rel="noopener noreferrer" className="link-u text-bone/80 hover:text-bone">Find your event gallery ↗</a></li>
+            <li><a href={links.clientGalleries} target="_blank" rel="noopener noreferrer" className="link-u text-bone/80 hover:text-bone">Client gallery access ↗</a></li>
             <li className="text-bone/60">Member, Professional Photographers of America</li>
           </ul>
         </div>

@@ -66,8 +66,7 @@ export default async function Dashboard() {
         <Card title="Latest requests" action={<Link href="/admin/bookings" className="text-[13px] text-mute-2 hover:text-ink">All →</Link>}>
           {s.recent.length === 0 ? (
             <Empty>
-              No requests yet. Share your <Link href="/estimate" className="underline" target="_blank">estimator</Link> or{" "}
-              <Link href="/book" className="underline" target="_blank">booking page</Link>.
+              No requests yet. New inquiries come in through HoneyBook. Use <Link href="/admin/bookings/new" className="underline">Add booking</Link> to track one here.
             </Empty>
           ) : (
             <ul className="divide-y divide-[#eeebe5]">

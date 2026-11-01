@@ -4,15 +4,6 @@ import { sendTemplate } from "./email";
 import { addDaysISO, todayISO } from "./format";
 import { getBusiness, getTemplate, wasSent, type Booking, type Invoice, type Payment } from "./repo";
 
-export async function onInquiry(booking: Booking) {
-  const business = await getBusiness();
-  const results = await Promise.allSettled([
-    sendTemplate("inquiry_autoreply", { booking }),
-    sendTemplate("inquiry_admin_alert", { booking, to: process.env.ADMIN_NOTIFY_EMAIL || business.email }),
-  ]);
-  return results.map((r) => (r.status === "fulfilled" ? r.value : { status: "failed" }));
-}
-
 export async function onBookingStatus(booking: Booking, previous: string) {
   if (booking.status === "booked" && previous !== "booked" && !(await wasSent("booking_confirmed", { bookingId: booking.id }))) {
     return sendTemplate("booking_confirmed", { booking });

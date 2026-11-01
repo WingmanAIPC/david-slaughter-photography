@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useInView, useMotionValue, useSpring, useTrans
 import { EASE } from "./motion";
 
 export type FloatImage = { src: string; w: number; h: number };
-export type CategoryRow = { slug: string; title: string; kicker: string; count: number; images: FloatImage[]; audience: string };
+export type CategoryRow = { slug: string; title: string; kicker: string; images: FloatImage[]; audience: string };
 
 // Scattered "board" positions (percent of the section) — depth drives size, drift and parallax.
 const SLOTS = [
@@ -22,7 +22,7 @@ const SLOTS = [
 ];
 
 /** Category list over a floating, slowly drifting board of that category's photos. */
-export function CategoryIndex({ rows, total }: { rows: CategoryRow[]; total: number }) {
+export function CategoryIndex({ rows }: { rows: CategoryRow[] }) {
   const [active, setActive] = useState(0);
   const [hovering, setHovering] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -62,14 +62,9 @@ export function CategoryIndex({ rows, total }: { rows: CategoryRow[]; total: num
       <div className="pointer-events-none absolute inset-0 -z-10 bg-ink/40 md:hidden" />
 
       <div className="container-x flex min-h-[100svh] flex-col py-20 md:py-24">
-        <div className="flex items-baseline justify-between gap-6">
-          <h2 className="display text-[10vw] md:text-[4.2vw]">
-            Photographed <span className="serif-i">experiences</span>
-          </h2>
-          <p className="label hidden text-mute sm:block">
-            ({String(rows.length).padStart(2, "0")}) · {total.toLocaleString()} images
-          </p>
-        </div>
+        <h2 className="display text-[10vw] md:text-[4.2vw]">
+          Photographed <span className="serif-i">experiences</span>
+        </h2>
 
         <ul className="mt-auto max-w-full pt-14 md:max-w-[52%]">
           {rows.map((r, n) => (
@@ -81,7 +76,7 @@ export function CategoryIndex({ rows, total }: { rows: CategoryRow[]; total: num
                   setActive(n);
                 }}
                 onFocus={() => setActive(n)}
-                className="group grid grid-cols-[2rem_1fr_auto] items-center gap-2 py-2.5 md:grid-cols-[2.6rem_1fr_auto] md:py-2"
+                className="group grid grid-cols-[2rem_1fr] items-center gap-2 py-2.5 md:grid-cols-[2.6rem_1fr] md:py-2"
                 data-cursor="View"
               >
                 <span className={`label transition-colors ${active === n ? "text-accent-2" : "text-mute"}`}>{String(n + 1).padStart(2, "0")}</span>
@@ -92,7 +87,6 @@ export function CategoryIndex({ rows, total }: { rows: CategoryRow[]; total: num
                 >
                   {r.title}
                 </span>
-                <span className="label text-right tabular-nums text-mute">({r.count})</span>
               </Link>
             </li>
           ))}

@@ -2,14 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { categories, categoryBySlug, type CategorySlug } from "@/data/categories";
-import { photo, photosIn, toClient } from "@/lib/photos";
+import { getContent, getLinks } from "@/lib/content";
+import { photosIn, toClient } from "@/lib/photos";
 import { CategoryHero } from "@/components/site/category-hero";
 import { FieldCanvas } from "@/components/site/field-canvas";
 import { Gallery } from "@/components/site/gallery";
 import { ImageReveal, Reveal, RevealWords } from "@/components/site/motion";
-import { getPricing } from "@/lib/repo";
-import { defaultPricing, money, startingAt } from "@/lib/pricing";
-import { site } from "@/lib/site";
 
 export function generateStaticParams() {
   return categories.map((c) => ({ slug: c.slug }));
@@ -19,7 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const c = categoryBySlug[slug as CategorySlug];
   if (!c) return {};
-  return { title: c.title, description: c.intro, openGraph: { images: [photo(c.covers[0]).src] } };
+  const content = await getContent();
+  return { title: c.title, description: c.intro, openGraph: { images: [photosIn(c.slug, content.portfolios[c.slug])[0].src] } };
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -27,11 +26,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const cat = categoryBySlug[slug as CategorySlug];
   if (!cat) notFound();
 
-  const photos = photosIn(cat.slug).map(toClient);
+  const [content, links] = await Promise.all([getContent(), getLinks()]);
+  const picks = content.portfolios[cat.slug];
+  const all = photosIn(cat.slug, picks);
+  const photos = all.map(toClient);
+  const lead = all.slice(0, picks?.length || cat.covers.length).map((p) => p.id);
   const filters = cat.filters ? Object.entries(cat.filters).map(([key, label]) => ({ key, label })) : undefined;
-  // prerendered at build; fall back to default prices if the database isn't connected yet
-  const pricing = await getPricing().catch(() => defaultPricing);
-  const service = pricing.services.find((s) => s.key === cat.service);
   const idx = categories.findIndex((c) => c.slug === cat.slug);
   const next = categories[(idx + 1) % categories.length];
   const isSports = cat.slug === "sports";
@@ -39,9 +39,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   return (
     <>
       {isSports ? (
-        <FieldCanvas photos={photos} filters={filters} title={cat.title} kicker={cat.kicker} count={photos.length} />
+        <FieldCanvas photos={photos} filters={filters} title={cat.title} kicker={cat.kicker} lead={lead} />
       ) : (
-        <CategoryHero src={photo(cat.covers[0]).src} title={cat.title} kicker={cat.kicker} count={photos.length} audience={cat.audience} />
+        <CategoryHero src={all[0].src} title={cat.title} kicker={cat.kicker} audience={cat.audience} />
       )}
 
       {/* intro */}
@@ -53,8 +53,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
               <RevealWords text={cat.intro.split(". ")[0] + "."} stagger={0.025} />
             </h2>
             <div className="mt-14 grid grid-cols-2 gap-3">
-              <ImageReveal src={photo(cat.covers[1] ?? cat.covers[0]).src} alt="" className="aspect-[4/5]" />
-              <ImageReveal src={photo(cat.covers[2] ?? cat.covers[0]).src} alt="" className="mt-16 aspect-[4/5]" />
+              <ImageReveal src={all[1].src} alt="" className="aspect-[4/5]" />
+              <ImageReveal src={all[2].src} alt="" className="mt-16 aspect-[4/5]" />
             </div>
           </div>
           <div className="flex flex-col justify-end">
@@ -67,25 +67,15 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
                   </li>
                 ))}
               </ul>
-              {service && (
-                <p className="label mt-8 text-mute-2">
-                  {service.label} coverage from <span className="text-ink">{money(startingAt(service))}</span>
-                </p>
-              )}
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link href={`/estimate?service=${cat.service}`} className="label rounded-full bg-ink px-6 py-4 text-bone transition-colors hover:bg-accent" data-cursor="">
-                  Get an instant estimate →
-                </Link>
-                <a
-                  href={site.honeybook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="label rounded-full border border-ink/25 px-6 py-4 transition-colors hover:border-ink"
-                  data-cursor=""
-                >
-                  Book a date
-                </a>
-              </div>
+              <a
+                href={links.honeybook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="label mt-8 inline-block rounded-full bg-ink px-6 py-4 text-bone transition-colors hover:bg-accent"
+                data-cursor=""
+              >
+                Get in touch →
+              </a>
             </Reveal>
           </div>
         </div>
@@ -138,7 +128,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       {/* next category */}
       <Link href={`/work/${next.slug}`} className="group relative block overflow-hidden bg-ink" data-cursor="Next">
         <img
-          src={photo(next.covers[0]).src}
+          src={photosIn(next.slug, content.portfolios[next.slug])[0].src}
           alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover opacity-0 transition-all duration-[1.2s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-100 group-hover:opacity-60 md:scale-110"

@@ -156,7 +156,7 @@ export function BrochureDoc({ pricing, business, images, siteUrl }: { pricing: P
         <Text style={[s.label, { color: "#8d8b86" }]}>04 — How it works</Text>
         <View style={{ marginTop: 24 }}>
           {[
-            ["Inquire", "Send a request or build an instant estimate on the website. You’ll hear back within one business day."],
+            ["Inquire", "Send a request through the website. You’ll hear back within one business day."],
             ["Plan", "We talk through your date, timeline, people and must-have moments. You receive a clear quote."],
             ["Reserve", "Sign and pay a deposit online to lock in your date. Invoices can be paid by card in seconds."],
             ["Shoot day", "A calm, prepared presence — I adapt to your timeline, not the other way around."],
