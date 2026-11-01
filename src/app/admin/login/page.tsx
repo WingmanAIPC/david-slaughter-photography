@@ -25,7 +25,7 @@ export default async function LoginPage() {
             <span className="h-1.5 w-1.5 rounded-full bg-accent" /> David Slaughter
           </p>
           <h1 className="mt-8 text-3xl font-medium tracking-[-0.03em]">Sign in</h1>
-          <p className="mt-1 text-sm text-mute-2">Bookings, calendar, invoices and automated emails.</p>
+          <p className="mt-1 text-sm text-mute-2">Choose the photos and links on your website.</p>
           <LoginForm />
         </div>
       </div>

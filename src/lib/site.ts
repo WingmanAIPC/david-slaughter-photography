@@ -29,7 +29,3 @@ function baseUrl() {
   if (vercel) return `https://${vercel}`;
   return "http://localhost:3000";
 }
-
-export function siteUrl(path = "") {
-  return baseUrl() + path;
-}

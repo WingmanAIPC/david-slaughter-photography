@@ -3,8 +3,8 @@ import { cache } from "react";
 import { categories, categoryBySlug, type CategorySlug } from "@/data/categories";
 import { MISSION_DEFAULT_COUNT, missionPlaces } from "@/data/mission";
 import { findPhoto, photosIn, portfolioPhotos, type Photo } from "./photos";
-import { getBusiness, getSetting } from "./repo";
-import { defaultBusiness } from "./seed";
+import { getSetting } from "./repo";
+import { site } from "./site";
 
 /** What David controls from Admin → Website. Stored as one row in `settings`. */
 export type SiteContent = {
@@ -27,11 +27,17 @@ export const defaultContent: SiteContent = {
   schools: ["Withrow", "Finneytown", "St. Bernard", "Beechwood", "Wilmington", "Clinton-Massie"],
 };
 
+/** Where the site sends people, from Admin → Settings. Stored in the `business` row. */
+export type Links = { honeybook: string; clientGalleries: string };
+
+export const defaultLinks: Links = { honeybook: site.honeybook, clientGalleries: site.clientGalleries };
+
 export const readContent = () => getSetting<SiteContent>("site_content", defaultContent);
+export const readLinks = () => getSetting<Links>("business", defaultLinks);
 
 // Public pages are prerendered, so these also run at build time, before a database may be connected.
 export const getContent = cache(() => readContent().catch(() => defaultContent));
-export const getLinks = cache(() => getBusiness().catch(() => defaultBusiness));
+export const getLinks = cache(() => readLinks().catch(() => defaultLinks));
 
 const resolve = (ids: string[]) => ids.flatMap((id) => findPhoto(id) ?? []);
 

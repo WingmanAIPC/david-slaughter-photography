@@ -1,48 +1,22 @@
-# Email DNS setup — davidslaughter.net (Network Solutions)
+# Moving davidslaughter.net to this site
 
-The site sends bookings, estimates, invoices and receipts from **bookings@davidslaughter.net** through Resend.
-Resend can't deliver anything until these three records exist in davidslaughter.net's DNS.
-The domain is registered and hosted at **Network Solutions**, so they're added there.
+The site runs at https://david-slaughter-photography.vercel.app. davidslaughter.net is registered at **Network Solutions** and currently points to Zenfolio.
 
-Adding them does **not** touch the current website or any existing email. They live on `send.` and `resend._domainkey.`, which aren't used today.
+## 1. Move the client galleries first
 
-## Where to add them
+Zenfolio uses davidslaughter.net as its custom domain, so the client gallery link redirects to `davidslaughter.net/find-your-event`. If the domain moves first, clients land on this site instead of the gallery sign-in.
 
-1. Sign in at networksolutions.com with the account that owns davidslaughter.net.
-2. Go to **My Domain Names** → **davidslaughter.net** → **Manage** → **Advanced Tools** → **Advanced DNS Records** (sometimes labelled *Manage DNS*).
-3. Add each record below. In the **Host** field, enter only the part shown; Network Solutions adds `.davidslaughter.net` itself.
+1. In Zenfolio, move the custom domain to a subdomain such as `galleries.davidslaughter.net`, or remove it.
+2. Update the Zenfolio link in **Admin → Settings**.
+3. Test a client sign-in from the site.
 
-## Records
+## 2. Point the domain at Vercel
 
-| # | Type | Host | Value | Priority | TTL |
-|---|------|------|-------|----------|-----|
-| 1 | **TXT** | `resend._domainkey` | `p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDNuFamzyRuK+9Hwc1rE71rivUPc17YO7MofLLrFhkmI4gJqiGqx4GbuG1GbqjYSRtfCyCNmdOAzjMjm2G8HeCmPXTAVP11QyVeUsiGdkhrj2Asrjs3OXakfHlB8WMiFuwwY/951taIjWxOAIh9OyzZJvq8dZIbbMivUjh4onO/SQIDAQAB` | — | default |
-| 2 | **MX** | `send` | `feedback-smtp.us-east-1.amazonses.com` | `10` | default |
-| 3 | **TXT** | `send` | `v=spf1 include:amazonses.com ~all` | — | default |
+1. Add davidslaughter.net in Vercel (Project → Settings → Domains).
+2. Sign in at networksolutions.com with the account that owns the domain.
+3. Go to **My Domain Names** → **davidslaughter.net** → **Manage** → **Advanced Tools** → **Advanced DNS Records** (sometimes labelled *Manage DNS*).
+4. Update the `A` and `CNAME` records Vercel shows. Leave any `MX` or other mail records as they are.
 
-**Recommended** (improves inbox placement at Gmail and Yahoo):
+## 3. Finish up
 
-| Type | Host | Value |
-|------|------|-------|
-| TXT | `_dmarc` | `v=DMARC1; p=none;` |
-
-Copy each value exactly, with no surrounding quotes unless the form adds them itself. Record 1 is long, so make sure all of it is pasted.
-
-## After adding them
-
-- Open the site admin → **Settings** → **Email**. The record table shows each record's status. Click **Check again**.
-- Changes usually verify within 15–60 minutes and can take up to 24 hours.
-- Until the domain verifies, emails still show up in **Admin → Emails → Outbox**, marked *failed*, and bookings are saved as normal.
-- After it verifies, send a test (for example, re-send an auto-reply from a booking) to confirm delivery.
-
-Client replies go to **davidslaughternet@live.com**, the reply-to address set in Admin → Settings.
-
-## Later: moving the website itself to davidslaughter.net
-
-The site currently runs at https://david-slaughter-photography.vercel.app, while davidslaughter.net still points to Zenfolio.
-When you're ready to switch:
-
-1. Add the domain in Vercel (Project → Settings → Domains).
-2. Update the `A`/`CNAME` records Vercel shows, in the same Network Solutions screen.
-
-Keep David's Zenfolio client galleries reachable at their zenfoliosite.com address, which the site already links to.
+If `NEXT_PUBLIC_SITE_URL` is set in Vercel, change it to `https://davidslaughter.net`. Then redeploy, so that link previews use the real domain.

@@ -1,17 +1,12 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
-import { bookingCounts } from "@/lib/repo";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { logout } from "../actions";
-import { emailProvider } from "@/lib/email";
-import { stripeEnabled } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const counts = await bookingCounts();
-  const provider = emailProvider();
   return (
     <div className="mx-auto flex min-h-screen max-w-[1500px] flex-col md:flex-row">
       <aside className="border-b border-[#e2ded6] bg-paper px-4 pb-3 pt-4 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-b-0 md:border-r md:px-4 md:py-6">
@@ -24,22 +19,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <button className="text-[13px] text-mute-2">Sign out</button>
           </form>
         </div>
-        <AdminNav newCount={counts.new ?? 0} />
+        <AdminNav />
         <div className="mt-auto hidden space-y-3 px-3 pt-6 text-[13px] md:block">
-          <div className="space-y-1.5 rounded-xl border border-[#e2ded6] bg-white p-3 text-[12px]">
-            <p className="flex items-center justify-between">
-              Email
-              <span className={provider === "log" ? "text-amber-700" : "text-emerald-700"}>{provider === "log" ? "Outbox only" : provider === "resend" ? "Resend ✓" : "SMTP ✓"}</span>
-            </p>
-            <p className="flex items-center justify-between">
-              Stripe <span className={stripeEnabled() ? "text-emerald-700" : "text-amber-700"}>{stripeEnabled() ? "Connected ✓" : "Not connected"}</span>
-            </p>
-          </div>
           <a href="/" target="_blank" className="block text-mute-2 hover:text-ink">
             View website ↗
-          </a>
-          <a href="/brochure.pdf" target="_blank" className="block text-mute-2 hover:text-ink">
-            Brochure PDF ↗
           </a>
           <form action={logout}>
             <button className="text-mute-2 hover:text-ink">Sign out</button>

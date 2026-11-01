@@ -9,118 +9,11 @@ import path from "node:path";
 //   - otherwise                                          → local SQLite file at data/studio.db
 
 const SCHEMA = `
-CREATE TABLE IF NOT EXISTS bookings (
-  id TEXT PRIMARY KEY,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'new',
-  name TEXT NOT NULL,
-  email TEXT NOT NULL,
-  phone TEXT,
-  organization TEXT,
-  audience TEXT,
-  service TEXT,
-  package TEXT,
-  event_date TEXT,
-  start_time TEXT,
-  end_time TEXT,
-  location TEXT,
-  message TEXT,
-  estimate_json TEXT,
-  estimate_total INTEGER,
-  source TEXT,
-  notes TEXT,
-  last_contacted_at TEXT,
-  followups_sent INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX IF NOT EXISTS bookings_status ON bookings(status);
-CREATE INDEX IF NOT EXISTS bookings_date ON bookings(event_date);
-
-CREATE TABLE IF NOT EXISTS invoices (
-  id TEXT PRIMARY KEY,
-  token TEXT NOT NULL UNIQUE,
-  number TEXT NOT NULL,
-  kind TEXT NOT NULL DEFAULT 'invoice',
-  booking_id TEXT,
-  client_name TEXT NOT NULL,
-  client_email TEXT NOT NULL,
-  client_org TEXT,
-  issue_date TEXT NOT NULL,
-  due_date TEXT,
-  items_json TEXT NOT NULL,
-  tax_rate REAL NOT NULL DEFAULT 0,
-  discount INTEGER NOT NULL DEFAULT 0,
-  deposit_percent INTEGER NOT NULL DEFAULT 0,
-  notes TEXT,
-  status TEXT NOT NULL DEFAULT 'draft',
-  subtotal INTEGER NOT NULL DEFAULT 0,
-  tax INTEGER NOT NULL DEFAULT 0,
-  total INTEGER NOT NULL DEFAULT 0,
-  amount_paid INTEGER NOT NULL DEFAULT 0,
-  sent_at TEXT,
-  paid_at TEXT,
-  reminders_sent INTEGER NOT NULL DEFAULT 0,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS invoices_booking ON invoices(booking_id);
-
-CREATE TABLE IF NOT EXISTS payments (
-  id TEXT PRIMARY KEY,
-  invoice_id TEXT NOT NULL,
-  amount INTEGER NOT NULL,
-  method TEXT NOT NULL,
-  reference TEXT UNIQUE,
-  created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS calendar_blocks (
-  id TEXT PRIMARY KEY,
-  start_date TEXT NOT NULL,
-  end_date TEXT NOT NULL,
-  title TEXT NOT NULL,
-  kind TEXT NOT NULL DEFAULT 'blocked',
-  notes TEXT,
-  created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS email_templates (
-  key TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  description TEXT,
-  trigger TEXT NOT NULL,
-  subject TEXT NOT NULL,
-  body TEXT NOT NULL,
-  enabled INTEGER NOT NULL DEFAULT 1,
-  delay_days INTEGER NOT NULL DEFAULT 0,
-  attach_brochure INTEGER NOT NULL DEFAULT 0,
-  sort INTEGER NOT NULL DEFAULT 0,
-  updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS email_log (
-  id TEXT PRIMARY KEY,
-  created_at TEXT NOT NULL,
-  to_email TEXT NOT NULL,
-  subject TEXT NOT NULL,
-  html TEXT NOT NULL,
-  template_key TEXT,
-  booking_id TEXT,
-  invoice_id TEXT,
-  status TEXT NOT NULL,
-  provider TEXT,
-  error TEXT,
-  attachments TEXT
-);
-CREATE INDEX IF NOT EXISTS email_log_booking ON email_log(booking_id);
-
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
 `;
-
-const TABLES = ["bookings", "invoices", "payments", "calendar_blocks", "email_templates", "email_log", "settings"];
 
 export function schemaStatements(dialect: "sqlite" | "postgres") {
   const statements = SCHEMA.split(";")
@@ -128,7 +21,7 @@ export function schemaStatements(dialect: "sqlite" | "postgres") {
     .filter(Boolean);
   // Supabase exposes the public schema through its REST API. Row level security with
   // no policies blocks that path; the app connects as the table owner and bypasses it.
-  if (dialect === "postgres") statements.push(...TABLES.map((t) => `ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`));
+  if (dialect === "postgres") statements.push("ALTER TABLE settings ENABLE ROW LEVEL SECURITY");
   return statements;
 }
 
@@ -217,18 +110,12 @@ async function createDriver(): Promise<Driver> {
 }
 
 async function bootstrap(d: Driver) {
-  // One cheap round trip on warm databases; full schema + seed only when needed.
-  let needsSchema = false;
+  // One cheap round trip on warm databases; the schema only when it's missing.
   try {
-    const [row] = await d.query("SELECT (SELECT COUNT(*) FROM email_templates) AS t, (SELECT COUNT(*) FROM settings) AS s", []);
-    const { defaultTemplates } = await import("./seed");
-    if (Number(row.t) >= defaultTemplates.length && Number(row.s) >= 2) return;
+    await d.query("SELECT 1 FROM settings LIMIT 1", []);
   } catch {
-    needsSchema = true;
+    await d.batch(schemaStatements(d.dialect).map((sql) => ({ sql })));
   }
-  if (needsSchema) await d.batch(schemaStatements(d.dialect).map((sql) => ({ sql })));
-  const { seedStatements } = await import("./seed");
-  await d.batch(seedStatements());
 }
 
 async function getDriver() {
@@ -256,18 +143,4 @@ export async function one<T = Row>(sql: string, args: Value[] = []): Promise<T |
 export async function run(sql: string, args: Value[] = []) {
   const d = await getDriver();
   await d.query(sql, args);
-}
-
-export function now() {
-  return new Date().toISOString();
-}
-
-export function uid(prefix = "") {
-  return prefix + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-}
-
-export function token() {
-  const bytes = new Uint8Array(18);
-  crypto.getRandomValues(bytes);
-  return Buffer.from(bytes).toString("base64url");
 }

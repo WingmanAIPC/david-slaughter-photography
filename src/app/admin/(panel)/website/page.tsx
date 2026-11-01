@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, PageHeader } from "@/components/admin/ui";
-import { SubmitButton } from "@/components/admin/confirm-button";
+import { SubmitButton } from "@/components/admin/submit-button";
 import { categories } from "@/data/categories";
 import { missionPlaces } from "@/data/mission";
 import { missionKey, photoSection, readContent, type SiteContent } from "@/lib/content";
