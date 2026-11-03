@@ -222,3 +222,28 @@ html.lenis body {
 .btn-danger:hover {
   background: #fef3f2;
 }
+
+/* Landing page floating gallery: tiles rise in once the intro finishes, then the
+   one under the pointer lifts and the rest dim */
+.float-tile {
+  opacity: 0;
+  transform: translateY(48px) scale(0.92);
+  transition:
+    opacity 1.1s ease,
+    transform 1.4s var(--ease-expo),
+    filter 0.5s ease;
+}
+.float-field[data-ready] .float-tile {
+  opacity: var(--light);
+  transform: none;
+}
+.float-field[data-settled] .float-tile:hover,
+.float-field[data-settled] .float-tile:focus-visible {
+  opacity: 1;
+  transform: scale(1.06);
+  transition-duration: 0.5s, 0.7s, 0.5s;
+}
+.float-field[data-hovering] .float-tile:not(:hover) {
+  opacity: calc(var(--light) * 0.4);
+  filter: grayscale(0.6);
+}

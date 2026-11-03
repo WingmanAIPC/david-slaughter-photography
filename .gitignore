@@ -14,3 +14,6 @@ next-env.d.ts
 .env*
 .agents/
 skills-lock.json
+
+# photos uploaded from the admin while running locally
+public/uploads

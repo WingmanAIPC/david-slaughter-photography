@@ -13,6 +13,17 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS photos (
+  id TEXT PRIMARY KEY,
+  category TEXT NOT NULL,
+  src TEXT NOT NULL,
+  thumb TEXT NOT NULL,
+  w INTEGER NOT NULL,
+  h INTEGER NOT NULL,
+  color TEXT NOT NULL,
+  file TEXT NOT NULL,
+  added_at TEXT NOT NULL
+);
 `;
 
 export function schemaStatements(dialect: "sqlite" | "postgres") {
@@ -21,7 +32,7 @@ export function schemaStatements(dialect: "sqlite" | "postgres") {
     .filter(Boolean);
   // Supabase exposes the public schema through its REST API. Row level security with
   // no policies blocks that path; the app connects as the table owner and bypasses it.
-  if (dialect === "postgres") statements.push("ALTER TABLE settings ENABLE ROW LEVEL SECURITY");
+  if (dialect === "postgres") statements.push("ALTER TABLE settings ENABLE ROW LEVEL SECURITY", "ALTER TABLE photos ENABLE ROW LEVEL SECURITY");
   return statements;
 }
 
@@ -111,8 +122,9 @@ async function createDriver(): Promise<Driver> {
 
 async function bootstrap(d: Driver) {
   // One cheap round trip on warm databases; the schema only when it's missing.
+  // `photos` is the newest table, so its absence also catches older databases.
   try {
-    await d.query("SELECT 1 FROM settings LIMIT 1", []);
+    await d.query("SELECT 1 FROM photos LIMIT 1", []);
   } catch {
     await d.batch(schemaStatements(d.dialect).map((sql) => ({ sql })));
   }

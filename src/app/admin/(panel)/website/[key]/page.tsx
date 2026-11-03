@@ -3,13 +3,15 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/admin/ui";
 import { PhotoPicker } from "@/components/admin/photo-picker";
 import { photoSection, readContent } from "@/lib/content";
+import { readLibrary } from "@/lib/photos";
 import { saveSitePhotosAction } from "../../../actions";
 
 export const metadata = { title: "Website photos" };
 
 export default async function WebsitePhotosPage({ params }: { params: Promise<{ key: string }> }) {
   const { key } = await params;
-  const section = photoSection(key, await readContent());
+  const [content, lib] = await Promise.all([readContent(), readLibrary()]);
+  const section = photoSection(key, content, lib);
   if (!section) notFound();
 
   return (

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { categories, categoryBySlug, type CategorySlug } from "@/data/categories";
 import { getContent, getLinks } from "@/lib/content";
-import { photosIn, toClient } from "@/lib/photos";
+import { getLibrary, toClient } from "@/lib/photos";
 import { CategoryHero } from "@/components/site/category-hero";
 import { FieldCanvas } from "@/components/site/field-canvas";
 import { Gallery } from "@/components/site/gallery";
@@ -17,8 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const c = categoryBySlug[slug as CategorySlug];
   if (!c) return {};
-  const content = await getContent();
-  return { title: c.title, description: c.intro, openGraph: { images: [photosIn(c.slug, content.portfolios[c.slug])[0].src] } };
+  const [content, lib] = await Promise.all([getContent(), getLibrary()]);
+  return { title: c.title, description: c.intro, openGraph: { images: [lib.in(c.slug, content.portfolios[c.slug])[0].src] } };
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -26,9 +26,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const cat = categoryBySlug[slug as CategorySlug];
   if (!cat) notFound();
 
-  const [content, links] = await Promise.all([getContent(), getLinks()]);
+  const [content, links, lib] = await Promise.all([getContent(), getLinks(), getLibrary()]);
   const picks = content.portfolios[cat.slug];
-  const all = photosIn(cat.slug, picks);
+  const all = lib.in(cat.slug, picks);
   const photos = all.map(toClient);
   const lead = all.slice(0, picks?.length || cat.covers.length).map((p) => p.id);
   const filters = cat.filters ? Object.entries(cat.filters).map(([key, label]) => ({ key, label })) : undefined;
@@ -128,7 +128,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       {/* next category */}
       <Link href={`/work/${next.slug}`} className="group relative block overflow-hidden bg-ink" data-cursor="Next">
         <img
-          src={photosIn(next.slug, content.portfolios[next.slug])[0].src}
+          src={lib.in(next.slug, content.portfolios[next.slug])[0].src}
           alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover opacity-0 transition-all duration-[1.2s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-100 group-hover:opacity-60 md:scale-110"

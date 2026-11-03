@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { WorkIndex } from "@/components/site/work-index";
 import { categories } from "@/data/categories";
 import { getContent } from "@/lib/content";
-import { photosIn } from "@/lib/photos";
+import { getLibrary } from "@/lib/photos";
 
 export const metadata: Metadata = { title: "Portfolio", description: "Weddings, seniors, sports, events, portraits, theater, music and mission work." };
 
 export default async function WorkPage() {
-  const content = await getContent();
+  const [content, lib] = await Promise.all([getContent(), getLibrary()]);
   const rows = categories.map((c) => {
-    const [cover, ...more] = photosIn(c.slug, content.portfolios[c.slug]);
+    const [cover, ...more] = lib.in(c.slug, content.portfolios[c.slug]);
     return {
       slug: c.slug,
       title: c.title,

@@ -3,20 +3,20 @@ import { Card, PageHeader } from "@/components/admin/ui";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { categories } from "@/data/categories";
 import { missionPlaces } from "@/data/mission";
-import { missionKey, photoSection, readContent, type SiteContent } from "@/lib/content";
-import { findPhoto } from "@/lib/photos";
+import { HERO_FILL, missionKey, photoSection, readContent, type SiteContent } from "@/lib/content";
+import { readLibrary, type Library } from "@/lib/photos";
 import { saveClientsAction } from "../../actions";
 
 export const metadata = { title: "Website" };
 
-function Section({ sectionKey, label, content }: { sectionKey: string; label: string; content: SiteContent }) {
-  const picks = photoSection(sectionKey, content)!.selected.flatMap((id) => findPhoto(id) ?? []);
+function Section({ sectionKey, label, note, content, lib }: { sectionKey: string; label: string; note?: string; content: SiteContent; lib: Library }) {
+  const picks = photoSection(sectionKey, content, lib)!.selected.flatMap((id) => lib.find(id) ?? []);
   return (
     <Link href={`/admin/website/${sectionKey}`} className="flex items-center gap-4 py-3 hover:opacity-80">
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{label}</span>
         <span className="block text-sm text-mute-2">
-          {picks.length} photo{picks.length === 1 ? "" : "s"} chosen
+          {picks.length} photo{picks.length === 1 ? "" : "s"} chosen{note && picks.length < HERO_FILL ? note : ""}
         </span>
       </span>
       <span className="hidden gap-1 sm:flex">
@@ -31,14 +31,14 @@ function Section({ sectionKey, label, content }: { sectionKey: string; label: st
 
 export default async function WebsitePage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const { saved } = await searchParams;
-  const content = await readContent();
+  const [content, lib] = await Promise.all([readContent(), readLibrary()]);
   const L = ({ children }: { children: React.ReactNode }) => <span className="mb-1.5 block text-[12px] font-medium text-mute-2">{children}</span>;
 
   return (
     <>
       <PageHeader
         title="Website"
-        sub="Choose the photos people see first. Changes go live as soon as you save."
+        sub="Choose the photos people see first. Changes go live as soon as you save. To upload new photos, hide or move them, use Photos."
         actions={
           <a href="/" target="_blank" className="btn btn-ghost">
             View website ↗
@@ -49,13 +49,13 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
 
       <div className="space-y-6">
         <Card title="Landing page">
-          <Section sectionKey="hero" label="Slideshow" content={content} />
+          <Section sectionKey="hero" label="Floating gallery" note={` · the rest of the ${HERO_FILL} are filled in from your portfolios`} content={content} lib={lib} />
         </Card>
 
         <Card title="Portfolios">
           <div className="divide-y divide-[#eeebe5]">
             {categories.map((c) => (
-              <Section key={c.slug} sectionKey={c.slug} label={c.title} content={content} />
+              <Section key={c.slug} sectionKey={c.slug} label={c.title} content={content} lib={lib} />
             ))}
           </div>
         </Card>
@@ -63,7 +63,7 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
         <Card title="Mission work">
           <div className="divide-y divide-[#eeebe5]">
             {missionPlaces.map((m) => (
-              <Section key={m.key} sectionKey={missionKey(m.key)} label={m.place} content={content} />
+              <Section key={m.key} sectionKey={missionKey(m.key)} label={m.place} content={content} lib={lib} />
             ))}
           </div>
         </Card>

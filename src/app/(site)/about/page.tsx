@@ -5,7 +5,7 @@ import { Stats } from "@/components/site/about-teaser";
 import { MissionPhotos } from "@/components/site/mission-photos";
 import { missionPlaces } from "@/data/mission";
 import { getContent, getLinks, missionPhotos } from "@/lib/content";
-import { photo, photosIn, toClient } from "@/lib/photos";
+import { getLibrary, photo, toClient } from "@/lib/photos";
 
 export const metadata: Metadata = {
   title: "About David",
@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const [content, links] = await Promise.all([getContent(), getLinks()]);
-  const bts = photosIn("studio").filter((p) => !["090eba58", "d2d3ce9f", "d90c91b9"].some((x) => p.id.startsWith(x)));
+  const [content, links, lib] = await Promise.all([getContent(), getLinks(), getLibrary()]);
+  const bts = lib.in("studio").filter((p) => !["090eba58", "d2d3ce9f", "d90c91b9"].some((x) => p.id.startsWith(x)));
   return (
     <>
       {/* hero */}
@@ -120,7 +120,7 @@ export default async function AboutPage() {
                     <p className="mt-3 max-w-[46ch] leading-relaxed text-bone/65">{m.body}</p>
                   </div>
                 </Reveal>
-                <MissionPhotos photos={missionPhotos(content, m.key).map(toClient)} title={m.place} />
+                <MissionPhotos photos={missionPhotos(lib, content, m.key).map(toClient)} title={m.place} />
               </li>
             ))}
           </ul>

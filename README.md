@@ -8,7 +8,7 @@ Portfolio site and photo admin for davidslaughter.net. Next.js 15, Tailwind 4, M
 
 | Page | What it does |
 | --- | --- |
-| `/` | Preloader, signature logo over a hero slideshow David picks, "Photographed experiences" category index, companies & schools, client gallery access, about teaser with behind-the-scenes marquee, testimonials |
+| `/` | Preloader, signature logo over a floating gallery of David's featured photos (they rise slowly in three layers of depth, shift with the pointer, slow down under it and open large on click), "Photographed experiences" category index, companies & schools, client gallery access, about teaser with behind-the-scenes marquee, testimonials |
 | `/work` | Portfolio index — hover a category to swap the preview |
 | `/work/sports` | Draggable floating photo canvas (auto-drifts on phones), David's picks start mid-canvas; process, FAQ, full portfolio |
 | `/work/[category]` | Hero, intro, process/FAQ where relevant, masonry portfolio with filters, lightbox and progressive loading |
@@ -18,8 +18,13 @@ There's no public pricing, estimator or booking form. Bookings, contracts and in
 
 **Admin (`/admin`)**
 
+- **Photos** — every photo on the site, grouped by portfolio in the order the site shows them. David can:
+  - upload photos (button or drag and drop, many at once) into any portfolio or behind the scenes
+  - click a photo to see it large, or tick several to change them together
+  - add them to or take them off the landing page, show them first in their portfolio, move them to another portfolio, hide them from the site, and delete ones he uploaded (the original photos can only be hidden)
+  - every portfolio keeps at least 3 photos, so a page can't end up empty
 - **Website** — what the public site shows, live on save:
-  - the landing page slideshow (up to 10 photos)
+  - the landing page floating gallery (up to 40 photos; with fewer than 24, the rest are filled in from the start of each portfolio)
   - the photos shown first in each portfolio (the first is its cover, and it also appears on the home page board and in the menu)
   - the photos under each mission place on the About page
   - the companies & schools lists
@@ -41,7 +46,9 @@ Locally, a SQLite database (`data/studio.db`) is created on first request. Delet
 
 Every push to `main` on GitHub (`WingmanAIPC/david-slaughter-photography`, private) deploys automatically.
 
-The database is Turso (free Starter), Vercel resource `database-aero-clock`, which provides `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. It holds what David saves in the admin, in the `settings` table. Older tables from the removed booking tools are still there, unused.
+The database is Turso (free Starter), Vercel resource `database-aero-clock`, which provides `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. It holds what David saves in the admin: the `settings` table (photo choices, links, and hide/move changes to the original photos in the `library` row) and the `photos` table (photos he uploads). Older tables from the removed booking tools are still there, unused.
+
+Uploaded photos are stored in Vercel Blob. Connect a **public** Blob store to the project (Storage → Blob), which sets `BLOB_READ_WRITE_TOKEN`. Until then, Admin → Photos says uploading needs one more setup step, and everything else works. Locally, uploads are saved to `public/uploads`.
 
 These are set by hand, Production only:
 - `ADMIN_PASSWORD`: visible in Vercel → Settings → Environment Variables.
@@ -65,11 +72,12 @@ To re-process a fresh export:
 node scripts/process-images.mjs <folder-of-jpgs> <manifest.json>
 ```
 
-At about 400 MB, the images are fine for Vercel, but a CDN (Vercel Blob or Cloudinary) is worth considering as the library grows.
+Photos David uploads in the admin get the same treatment on the server (1600px WebP plus a 720px thumbnail, with sharp) and are stored in Vercel Blob. The browser shrinks each photo to 2400px first so it fits Vercel's 4.5 MB request limit.
 
 ## Where to edit content
 
-- **Admin → Website** — hero slideshow, portfolio lead photos, mission photos, companies & schools. Stored in the `site_content` setting; defaults are in `src/lib/content.ts`.
+- **Admin → Photos** — uploads, hiding, moving between portfolios, and quick picks for the landing page and portfolio fronts.
+- **Admin → Website** — landing page floating gallery and its order, portfolio lead photos, mission photos, companies & schools. Stored in the `site_content` setting; defaults are in `src/lib/content.ts`.
 - `src/data/categories.ts` — category order, titles, intros, bullets, process steps, FAQs and default cover photos (by photo ID prefix)
 - `src/data/mission.ts` — mission places, their copy and the photos of each place
 - `src/lib/site.ts` — name, email, Instagram and stats, plus the default HoneyBook and Zenfolio links (the live ones are in Admin → Settings)
