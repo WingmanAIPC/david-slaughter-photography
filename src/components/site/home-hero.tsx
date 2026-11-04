@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import { HANDOFF_SCALE, Preloader, type IntroPhoto } from "./preloader";
+import { Signature } from "./signature";
 import { EASE } from "./motion";
 import { site } from "@/lib/site";
 
@@ -124,19 +125,9 @@ export function HomeHero({ slides, intro, flips }: { slides: HeroSlide[]; intro:
             </motion.div>
           </div>
 
-          {/* the signature writes itself on, left to right */}
+          {/* the signature writes itself on, stroke by stroke, as if by hand */}
           <h1 className="select-none" aria-label="David Slaughter">
-            <motion.img
-              src="/logo.png"
-              alt=""
-              width={1304}
-              height={341}
-              draggable={false}
-              className="h-auto w-full drop-shadow-[0_2px_18px_rgba(0,0,0,.5)] md:w-[min(74%,190vh)]"
-              initial={{ clipPath: "inset(-5% 100% -5% 0)" }}
-              animate={ready ? { clipPath: "inset(-5% 0% -5% 0)" } : {}}
-              transition={{ duration: 1.9, ease: [0.65, 0, 0.35, 1], delay: 0.1 }}
-            />
+            <Signature play={ready} delay={0.15} className="h-auto w-full drop-shadow-[0_2px_18px_rgba(0,0,0,.5)] md:w-[min(74%,190vh)]" />
           </h1>
 
           <div className="mt-4 flex items-center justify-between border-t border-bone/20 pt-4 text-bone/70">

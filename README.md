@@ -77,4 +77,5 @@ Photos David uploads in the admin get the same treatment on the server (1600px W
 - **Admin → Website** — each portfolio's featured photos and their order, the landing page slideshow, mission photos. Stored in the `site_content` setting; defaults are in `src/lib/content.ts`.
 - `src/data/categories.ts` — category order, titles, intros, bullets, process steps, FAQs and default cover photos (by photo ID prefix)
 - `src/data/mission.ts` — mission places, their copy and the photos of each place
+- `src/components/site/signature-strokes.ts` with `public/logo-letters.png` and `public/logo-underline.png` — the landing page writes the signature on by revealing these two layers of the logo along its traced pen strokes. They were traced from `public/logo.png`, so if the logo ever changes they need tracing again (until then the hero keeps writing the old one).
 - `src/lib/site.ts` — name, email, Instagram and stats, plus the default HoneyBook and Zenfolio links (the live ones are in Admin → Settings)
