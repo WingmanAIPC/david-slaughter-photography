@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
-import { Preloader, type IntroPhoto } from "./preloader";
+import { HANDOFF_SCALE, Preloader, type IntroPhoto } from "./preloader";
 import { EASE } from "./motion";
 import { site } from "@/lib/site";
 
@@ -46,10 +46,11 @@ export function HomeHero({ slides, intro, flips }: { slides: HeroSlide[]; intro:
               src={slide.src}
               alt=""
               className="h-full w-full object-cover"
-              initial={{ scale: 1.15 }}
-              // held until the intro opens out onto this photo at the same scale
-              animate={ready ? { scale: 1.02 } : undefined}
-              transition={{ duration: DURATION / 1000 + 1.6, ease: "linear" }}
+              initial={{ scale: HANDOFF_SCALE }}
+              // the first slide holds at the intro's zoom until it hands over, then eases out from there
+              animate={{ scale: ready ? 1.02 : HANDOFF_SCALE }}
+              // starts from rest, so the zoom picks up smoothly where the intro left off
+              transition={{ duration: DURATION / 1000 + 1.6, ease: [0.45, 0, 0.55, 1] }}
             />
           </motion.div>
         </AnimatePresence>

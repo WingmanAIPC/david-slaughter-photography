@@ -8,7 +8,11 @@ const KEY = "ds-preloaded";
 /** seconds for the counter to run 000 → 100 */
 const COUNT = 2.4;
 /** seconds for the centre photo to open out to full screen */
-const OPEN = 1.05;
+const OPEN = 1.25;
+/** the centre frame is a miniature of the hero at this scale, so opening out is one uniform zoom */
+const MINI = { phone: 0.5, wide: 0.28 };
+/** the hero's slide holds at this zoom until the intro hands over, then eases out from it */
+export const HANDOFF_SCALE = 1.15;
 
 export type IntroPhoto = { thumb: string; w: number; h: number; color: string };
 
@@ -81,17 +85,20 @@ const easeOut = (v: number) => 1 - (1 - v) ** 3;
  * drift with the pointer while the counter runs. Then the centre photo, the slideshow's first,
  * opens out to full screen as the rest rush past, and hands over to the hero underneath.
  */
-export function Preloader({ photos, flips, hero, onDone }: { photos: IntroPhoto[]; flips: string[]; hero: string; onDone?: () => void }) {
+export function Preloader({ photos, flips, hero: heroSrc, onDone }: { photos: IntroPhoto[]; flips: string[]; hero: string; onDone?: () => void }) {
   const [show, setShow] = useState(true);
   const [count, setCount] = useState(0);
   const [frame, setFrame] = useState(0);
   const [opening, setOpening] = useState(false);
   const [view, setView] = useState({ vw: 0, vh: 0 });
+  // where the hero sits, so the frame lands exactly on it
+  const [target, setTarget] = useState({ left: 0, top: 0, width: 0, height: 0 });
+  const root = useRef<HTMLDivElement>(null);
   const [tiles, setTiles] = useState<Tile[]>([]);
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
   const loaded = useRef<boolean[]>([]);
   const warp = useRef(0);
-  const frames = [...flips.filter((f) => f !== hero).slice(0, 7), hero];
+  const frames = [...flips.filter((f) => f !== heroSrc).slice(0, 7), heroSrc];
 
   useEffect(() => {
     let seen = false;
@@ -104,10 +111,13 @@ export function Preloader({ photos, flips, hero, onDone }: { photos: IntroPhoto[
       onDone?.();
       return;
     }
+    window.scrollTo(0, 0);
     lockScroll(true);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     setView({ vw, vh });
+    const hero = root.current?.parentElement?.getBoundingClientRect();
+    setTarget(hero ? { left: hero.left, top: hero.top, width: hero.width, height: hero.height } : { left: 0, top: 0, width: vw, height: vh });
     setTiles(layout(photos, vw, vh));
     frames.forEach((src) => {
       const i = new Image();
@@ -116,7 +126,7 @@ export function Preloader({ photos, flips, hero, onDone }: { photos: IntroPhoto[
     // don't open onto a photo that hasn't arrived yet (but don't wait forever either)
     const heroReady = new Promise<void>((done) => {
       const i = new Image();
-      i.src = hero;
+      i.src = heroSrc;
       i.decode().then(done, done);
       setTimeout(done, COUNT * 1000 + 2500);
     });
@@ -133,9 +143,10 @@ export function Preloader({ photos, flips, hero, onDone }: { photos: IntroPhoto[
         await heroReady;
         setOpening(true);
         animate(0, 1, { duration: OPEN, ease: [0.55, 0, 0.75, 0.3], onUpdate: (v) => (warp.current = v) });
+        // once the frame has landed it matches the hero exactly, so the fade is invisible;
+        // scrolling stays locked until it's done so a returning scrollbar can't shift anything
         finish = setTimeout(() => {
           setShow(false);
-          lockScroll(false);
           try {
             sessionStorage.setItem(KEY, "1");
           } catch {}
@@ -203,13 +214,14 @@ export function Preloader({ photos, flips, hero, onDone }: { photos: IntroPhoto[
   const fadeOut = { opacity: opening ? 0 : 1, transition: "opacity .45s ease" };
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={() => lockScroll(false)}>
       {show && (
         <motion.div
+          ref={root}
           data-preloader
           className="fixed inset-0 z-[150] overflow-hidden bg-[#0d0d0f] text-bone"
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
+          transition={{ duration: 0.4, ease: "easeOut" }}
         >
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,#1f2026_0%,#0d0d0f_70%)]" />
 
@@ -236,32 +248,40 @@ export function Preloader({ photos, flips, hero, onDone }: { photos: IntroPhoto[
             </div>
           ))}
 
-          {/* the centre photo flips through the slideshow, lands on its first slide, then opens out into it */}
-          {view.vw > 0 && (
+          {/* The centre frame is the hero itself, laid out at full size and shrunk to a miniature.
+              It flips through the slideshow, lands on its first slide, then grows back to full size in
+              one uniform zoom, so the photo's crop never changes on the way. */}
+          {target.width > 0 && (
             <motion.div
-              className="absolute left-1/2 top-1/2 z-20 overflow-hidden shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)]"
-              style={{ x: "-50%", y: "-50%" }}
-              initial={{ width: view.vh * 0.26, height: view.vh * 0.34 }}
-              animate={opening ? { width: view.vw, height: view.vh } : { width: view.vh * 0.26, height: view.vh * 0.34 }}
-              transition={{ duration: OPEN, ease: [0.76, 0, 0.24, 1] }}
+              className="absolute z-20 overflow-hidden shadow-[0_120px_300px_-80px_rgba(0,0,0,.95)] will-change-transform"
+              style={{ left: target.left, top: target.top, width: target.width, height: target.height }}
+              initial={false}
+              animate={
+                opening
+                  ? { scale: 1, y: 0 }
+                  : { scale: view.vw < 768 ? MINI.phone : MINI.wide, y: view.vh / 2 - (target.top + target.height / 2) }
+              }
+              transition={{ duration: OPEN, ease: [0.7, 0, 0.16, 1] }}
             >
               {frames.map((src, i) => (
                 <motion.img
                   key={src}
                   src={src}
                   alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
+                  // the last frame matches the hero's crop exactly; the others favour faces
+                  className={`absolute inset-0 h-full w-full object-cover ${i < frames.length - 1 ? "object-[50%_30%]" : ""}`}
                   style={{ opacity: i === frame ? 1 : 0 }}
                   initial={false}
-                  // the hero's slide sits at 1.15 until the intro hands over, so they line up
-                  animate={{ scale: i === frame ? (opening ? 1.15 : 1) : 1.08 }}
-                  transition={{ duration: opening ? OPEN : 0.4, ease: [0.76, 0, 0.24, 1] }}
+                  animate={{ scale: i === frame ? HANDOFF_SCALE : HANDOFF_SCALE + 0.07 }}
+                  transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                 />
               ))}
+              {/* the hero's own shading, so the landing matches it */}
               <div
                 className="absolute inset-0 bg-gradient-to-b from-ink/50 via-transparent to-ink/90"
                 style={{ opacity: opening ? 1 : 0, transition: `opacity ${OPEN}s ease` }}
               />
+              <div className="grain absolute inset-0 overflow-hidden" style={{ opacity: opening ? 1 : 0, transition: `opacity ${OPEN}s ease` }} />
             </motion.div>
           )}
 

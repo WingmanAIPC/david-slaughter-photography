@@ -42,6 +42,8 @@
 
 @layer base {
   html {
+    /* locking scroll (intro, menu, viewer) hides the scrollbar; keeping its space stops the page shifting */
+    scrollbar-gutter: stable;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
