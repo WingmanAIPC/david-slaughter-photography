@@ -26,8 +26,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${instrument.variable}`} suppressHydrationWarning>
       <head>
-        {/* skip the intro loader instantly for visitors who've already seen it this session */}
-        <script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("ds-preloaded")==="1")document.documentElement.classList.add("ds-seen")}catch(e){}` }} />
+        {/* skip the intro loader instantly for visitors who've already seen it this session (`?intro` replays it) */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(sessionStorage.getItem("ds-preloaded")==="1"&&!/[?&]intro\\b/.test(location.search))document.documentElement.classList.add("ds-seen")}catch(e){}`,
+          }}
+        />
       </head>
       <body>{children}</body>
     </html>

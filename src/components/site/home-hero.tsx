@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
-import { Preloader } from "./preloader";
+import { Preloader, type IntroPhoto } from "./preloader";
 import { EASE } from "./motion";
 import { site } from "@/lib/site";
 
@@ -11,7 +11,7 @@ export type HeroSlide = { src: string; label: string; href: string; color: strin
 
 const DURATION = 5200;
 
-export function HomeHero({ slides, preload }: { slides: HeroSlide[]; preload: string[] }) {
+export function HomeHero({ slides, intro, flips }: { slides: HeroSlide[]; intro: IntroPhoto[]; flips: string[] }) {
   const [ready, setReady] = useState(false);
   const [i, setI] = useState(0);
   const ref = useRef<HTMLElement>(null);
@@ -30,7 +30,7 @@ export function HomeHero({ slides, preload }: { slides: HeroSlide[]; preload: st
 
   return (
     <section ref={ref} className="relative h-[100svh] min-h-[560px] overflow-hidden bg-ink">
-      <Preloader images={preload} onDone={() => setReady(true)} />
+      <Preloader photos={intro} flips={flips} hero={slides[0].src} onDone={() => setReady(true)} />
 
       <motion.div className="absolute inset-0" style={{ scale: imgScale }}>
         <AnimatePresence initial={false}>
@@ -47,7 +47,8 @@ export function HomeHero({ slides, preload }: { slides: HeroSlide[]; preload: st
               alt=""
               className="h-full w-full object-cover"
               initial={{ scale: 1.15 }}
-              animate={{ scale: 1.02 }}
+              // held until the intro opens out onto this photo at the same scale
+              animate={ready ? { scale: 1.02 } : undefined}
               transition={{ duration: DURATION / 1000 + 1.6, ease: "linear" }}
             />
           </motion.div>

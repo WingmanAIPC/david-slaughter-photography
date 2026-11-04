@@ -8,7 +8,7 @@ Portfolio site and photo admin for davidslaughter.net. Next.js 15, Tailwind 4, M
 
 | Page | What it does |
 | --- | --- |
-| `/` | Preloader, signature logo over a hero slideshow David picks, "Photographed experiences" category index, client gallery access, about teaser with behind-the-scenes marquee, testimonials |
+| `/` | Intro (once per browser tab; add `?intro` to replay): photos from every portfolio float in depth while the counter runs, then the center photo opens out into the first slide. Then the signature logo over a hero slideshow David picks, "Photographed experiences" category index, client gallery access, about teaser with behind-the-scenes marquee, testimonials |
 | `/work` | Portfolio index — hover a category to swap the preview |
 | `/work/[category]` | Every portfolio opens with a draggable floating photo canvas (auto-drifts on phones) with David's featured photos front and center; then intro, process/FAQ where relevant, masonry portfolio with filters, lightbox and progressive loading |
 | `/about` | Bio, stats, 40+ behind-the-scenes photos, mission work with photos of each place |

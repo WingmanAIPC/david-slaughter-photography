@@ -1,9 +1,10 @@
 import { HomeHero, type HeroSlide } from "@/components/site/home-hero";
+import type { IntroPhoto } from "@/components/site/preloader";
 import { CategoryIndex, type CategoryRow } from "@/components/site/category-index";
 import { ClientAccess } from "@/components/site/client-access";
 import { AboutTeaser, Quotes } from "@/components/site/about-teaser";
 import { categories, categoryBySlug, type CategorySlug } from "@/data/categories";
-import { getContent, getLinks, heroPhotos } from "@/lib/content";
+import { featuredPhotos, getContent, getLinks, heroPhotos } from "@/lib/content";
 import { getLibrary, photo } from "@/lib/photos";
 
 export default async function Home() {
@@ -29,9 +30,22 @@ export default async function Home() {
     };
   });
 
-  // the intro loader flips through the slideshow, then each category's lead photo
+  // the intro: each portfolio's featured photos float in depth around a centre photo that flips
+  // through the slideshow and each category's cover, then opens out into the first slide
   const leads = categories.map((c) => lib.in(c.slug, content.portfolios[c.slug])[0]);
-  const preload = [...new Set([...hero, ...leads].map((p) => p.thumb))].slice(0, 8);
+  const flips = [...new Set([...hero.slice(1), ...leads].map((p) => p.thumb))];
+  const featured = categories.map((c) => featuredPhotos(lib, content, c.slug));
+  // the centre frame's photos stay out of the field, so nothing shows twice at once
+  const seen = new Set([...hero, ...leads].map((p) => p.id));
+  const intro: IntroPhoto[] = [];
+  for (let i = 0; featured.some((list) => i < list.length); i++) {
+    for (const list of featured) {
+      const p = list[i];
+      if (!p || seen.has(p.id)) continue;
+      seen.add(p.id);
+      intro.push({ thumb: p.thumb, w: p.w, h: p.h, color: p.color });
+    }
+  }
 
   const bts = lib
     .in("studio")
@@ -41,7 +55,7 @@ export default async function Home() {
 
   return (
     <>
-      <HomeHero slides={heroSlides} preload={preload} />
+      <HomeHero slides={heroSlides} intro={intro.slice(0, 24)} flips={flips} />
 
       <CategoryIndex rows={rows} />
       <ClientAccess href={links.clientGalleries} image={photo("0a0c9bcc").src} />
