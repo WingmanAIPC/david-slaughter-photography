@@ -1,6 +1,6 @@
 import { PhotoLibrary, type LibraryPhoto } from "@/components/admin/photo-library";
 import { categories, type CategorySlug } from "@/data/categories";
-import { HERO_MAX, heroPhotos, photoSection, readContent } from "@/lib/content";
+import { HERO_MAX, featuredPhotos, heroPhotos, readContent } from "@/lib/content";
 import { photoHomes, readLibrary } from "@/lib/photos";
 import { storageReady } from "@/lib/storage";
 
@@ -8,8 +8,8 @@ export const metadata = { title: "Photos" };
 
 export default async function PhotosPage() {
   const [content, lib] = await Promise.all([readContent(), readLibrary()]);
-  const featured = heroPhotos(lib, content).map((p) => p.id);
-  const first = new Set(categories.flatMap((c) => photoSection(c.slug, content, lib)!.selected));
+  const slideshow = heroPhotos(lib, content).map((p) => p.id);
+  const featured = new Set(categories.flatMap((c) => featuredPhotos(lib, content, c.slug).map((p) => p.id)));
 
   // each portfolio in the order the website shows it, with hidden photos at the end
   const homeIndex = new Map(photoHomes.map((h, i) => [h.key, i]));
@@ -30,9 +30,9 @@ export default async function PhotosPage() {
       file: p.file,
       added: p.added ?? null,
       hidden: Boolean(p.hidden),
-      featured: featured.indexOf(p.id),
-      first: first.has(p.id),
+      featured: featured.has(p.id),
+      slideshow: slideshow.indexOf(p.id),
     }));
 
-  return <PhotoLibrary photos={photos} homes={photoHomes} canUpload={storageReady()} featureMax={HERO_MAX} />;
+  return <PhotoLibrary photos={photos} homes={photoHomes} canUpload={storageReady()} slideshowMax={HERO_MAX} />;
 }

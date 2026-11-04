@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/admin/ui";
 import { PhotoPicker } from "@/components/admin/photo-picker";
+import { categoryBySlug } from "@/data/categories";
 import { photoSection, readContent } from "@/lib/content";
 import { readLibrary } from "@/lib/photos";
 import { saveSitePhotosAction } from "../../../actions";
@@ -20,9 +21,14 @@ export default async function WebsitePhotosPage({ params }: { params: Promise<{ 
         title={section.title}
         sub={section.hint}
         actions={
-          <Link href="/admin/website" className="btn btn-ghost">
-            ← Website
-          </Link>
+          <>
+            <Link href="/admin/website" className="btn btn-ghost">
+              ← Website
+            </Link>
+            <a href={section.page} target="_blank" className="btn btn-ghost">
+              See it on the website ↗
+            </a>
+          </>
         }
       />
       <PhotoPicker
@@ -31,6 +37,8 @@ export default async function WebsitePhotosPage({ params }: { params: Promise<{ 
         startGroup={section.startGroup}
         initial={section.selected}
         max={section.max}
+        chosenTitle={section.chosenTitle}
+        firstLabel={section.key in categoryBySlug ? "Cover" : undefined}
         save={saveSitePhotosAction.bind(null, key)}
       />
     </>

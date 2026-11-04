@@ -1,25 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { lockScroll } from "./smooth-scroll";
 import type { ClientPhoto } from "@/lib/photo-types";
 
-export function Lightbox<P extends ClientPhoto>({
+export function Lightbox({
   photos,
   index,
   onChange,
   onClose,
   title,
-  caption,
 }: {
-  photos: P[];
+  photos: ClientPhoto[];
   index: number | null;
   onChange: (i: number) => void;
   onClose: () => void;
   title?: string;
-  /** shown top left in place of the title, per photo */
-  caption?: (p: P) => ReactNode;
 }) {
   const open = index !== null;
   const pressedOutside = useRef(false);
@@ -80,7 +77,7 @@ export function Lightbox<P extends ClientPhoto>({
           }}
         >
           <div className="container-x flex h-16 shrink-0 items-center justify-between">
-            {caption ? <span>{caption(p)}</span> : <span className="label text-mute">{title}</span>}
+            <span className="label text-mute">{title}</span>
             <span className="label tabular-nums">
               {String(index! + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
             </span>

@@ -8,7 +8,7 @@ import {
   featurePhotosAction,
   hidePhotosAction,
   movePhotosAction,
-  showFirstAction,
+  slideshowPhotosAction,
   type PhotosResult,
 } from "@/app/admin/actions";
 import { PageHeader } from "./ui";
@@ -26,10 +26,10 @@ export type LibraryPhoto = {
   /** when it was uploaded; null for photos that came with the site */
   added: string | null;
   hidden: boolean;
-  /** position on the landing page, or -1 */
-  featured: number;
-  /** shown first in its portfolio */
-  first: boolean;
+  /** featured at the top of its portfolio page */
+  featured: boolean;
+  /** position in the landing page slideshow, or -1 */
+  slideshow: number;
 };
 
 type Home = { key: string; label: string };
@@ -41,7 +41,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const isPhotoFile = (f: File) => f.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif|tiff?)$/i.test(f.name);
 
 /** Browse, upload and organize every photo on the website */
-export function PhotoLibrary({ photos, homes, canUpload, featureMax }: { photos: LibraryPhoto[]; homes: Home[]; canUpload: boolean; featureMax: number }) {
+export function PhotoLibrary({ photos, homes, canUpload, slideshowMax }: { photos: LibraryPhoto[]; homes: Home[]; canUpload: boolean; slideshowMax: number }) {
   const router = useRouter();
   const [view, setView] = useState("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -59,7 +59,7 @@ export function PhotoLibrary({ photos, homes, canUpload, featureMax }: { photos:
 
   const list = useMemo(() => {
     if (view === "all") return photos;
-    if (view === "landing") return photos.filter((p) => p.featured >= 0).sort((a, b) => a.featured - b.featured);
+    if (view === "slideshow") return photos.filter((p) => p.slideshow >= 0).sort((a, b) => a.slideshow - b.slideshow);
     if (view === "new") return photos.filter((p) => p.added).sort((a, b) => b.added!.localeCompare(a.added!));
     if (view === "hidden") return photos.filter((p) => p.hidden);
     return photos.filter((p) => p.home === view);
@@ -67,7 +67,7 @@ export function PhotoLibrary({ photos, homes, canUpload, featureMax }: { photos:
 
   const views = [
     { key: "all", label: "All photos", n: photos.length },
-    { key: "landing", label: "★ Landing page", n: photos.filter((p) => p.featured >= 0).length },
+    { key: "slideshow", label: "▶ Slideshow", n: photos.filter((p) => p.slideshow >= 0).length },
     { key: "new", label: "Uploaded", n: photos.filter((p) => p.added).length },
     ...homes.map((h) => ({ key: h.key, label: h.label, n: photos.filter((p) => p.home === h.key).length })),
     { key: "hidden", label: "Hidden", n: photos.filter((p) => p.hidden).length },
@@ -218,9 +218,9 @@ export function PhotoLibrary({ photos, homes, canUpload, featureMax }: { photos:
       {/* what this view is */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm text-mute-2">
         <p>
-          {view === "landing" && (
+          {view === "slideshow" && (
             <>
-              These float up your landing page ({list.length} of up to {featureMax}).{" "}
+              These play in the landing page slideshow ({list.length} of up to {slideshowMax}).{" "}
               <Link href="/admin/website/hero" className="underline hover:text-ink">
                 Change their order
               </Link>
@@ -231,11 +231,15 @@ export function PhotoLibrary({ photos, homes, canUpload, featureMax }: { photos:
           {view === "all" && "Grouped by portfolio, in the order the website shows them."}
           {isHome && (
             <>
-              In the order the website shows them. ↑ marks the ones shown first.{" "}
-              {view !== "studio" && (
-                <Link href={`/admin/website/${view}`} className="underline hover:text-ink">
-                  Change the order
-                </Link>
+              {view === "studio" ? (
+                "Behind-the-scenes photos show on the About page."
+              ) : (
+                <>
+                  ★ marks the featured photos: they float front and center at the top of the {label[view]} page.{" "}
+                  <Link href={`/admin/website/${view}`} className="underline hover:text-ink">
+                    Reorder featured photos
+                  </Link>
+                </>
               )}
             </>
           )}
@@ -272,28 +276,28 @@ export function PhotoLibrary({ photos, homes, canUpload, featureMax }: { photos:
       {chosen.length > 0 && (
         <div className="fixed inset-x-3 bottom-3 z-30 mx-auto flex max-w-4xl flex-wrap items-center gap-1.5 rounded-2xl bg-ink p-2 pl-4 text-[13px] text-white shadow-2xl md:bottom-6">
           <span className="mr-1 font-medium tabular-nums">{n} selected</span>
-          <BarButton
-            disabled={pending}
-            onClick={() =>
-              all((p) => p.featured >= 0)
-                ? act(() => featurePhotosAction(ids, false), `Took ${n} off the landing page.`)
-                : act(() => featurePhotosAction(ids, true), `Added ${n} to the landing page.`)
-            }
-          >
-            ★ {all((p) => p.featured >= 0) ? "Take off landing page" : "Add to landing page"}
-          </BarButton>
           {all((p) => p.home !== "studio") && (
             <BarButton
               disabled={pending}
               onClick={() =>
-                all((p) => p.first)
-                  ? act(() => showFirstAction(ids, false), `${n} no longer shown first.`)
-                  : act(() => showFirstAction(ids, true), `${n} now shown first in ${chosen.length === 1 ? label[chosen[0].home] : "their portfolios"}.`)
+                all((p) => p.featured)
+                  ? act(() => featurePhotosAction(ids, false), `${n} no longer featured.`)
+                  : act(() => featurePhotosAction(ids, true), `Featured ${n} at the top of ${new Set(chosen.map((p) => p.home)).size === 1 ? label[chosen[0].home] : "their portfolios"}.`)
               }
             >
-              ↑ {all((p) => p.first) ? "Stop showing first" : "Show first"}
+              ★ {all((p) => p.featured) ? "Unfeature" : "Feature"}
             </BarButton>
           )}
+          <BarButton
+            disabled={pending}
+            onClick={() =>
+              all((p) => p.slideshow >= 0)
+                ? act(() => slideshowPhotosAction(ids, false), `Took ${n} out of the slideshow.`)
+                : act(() => slideshowPhotosAction(ids, true), `Added ${n} to the slideshow.`)
+            }
+          >
+            ▶ {all((p) => p.slideshow >= 0) ? "Take out of slideshow" : "Add to slideshow"}
+          </BarButton>
           <select
             value=""
             disabled={pending}
@@ -425,8 +429,8 @@ function Tile({ p, selected, selecting, onOpen, onToggle }: { p: LibraryPhoto; s
         ✓
       </button>
       <span className="pointer-events-none absolute bottom-1.5 left-1.5 flex gap-1">
-        {p.featured >= 0 && <Badge title="On the landing page">★</Badge>}
-        {p.first && <Badge title="Shown first in its portfolio">↑</Badge>}
+        {p.featured && <Badge title="Featured at the top of its portfolio page">★</Badge>}
+        {p.slideshow >= 0 && <Badge title="In the landing page slideshow">▶</Badge>}
         {p.hidden && <Badge title="Hidden from the website">Hidden</Badge>}
       </span>
     </div>
@@ -520,26 +524,32 @@ function Preview({
         </label>
 
         <div className="space-y-2">
+          {inPortfolio && (
+            <button
+              type="button"
+              className={row}
+              disabled={pending || p.hidden}
+              onClick={() => act(() => featurePhotosAction([p.id], !p.featured), p.featured ? "No longer featured." : `Featured at the top of ${label[p.home]}.`)}
+            >
+              <span className={box(p.featured)}>✓</span>
+              <span>
+                ★ Featured on the {label[p.home]} page
+                <span className="block text-[12px] text-mute-2">Floats front and center at the top</span>
+              </span>
+            </button>
+          )}
           <button
             type="button"
             className={row}
             disabled={pending || p.hidden || !inPortfolio}
-            onClick={() =>
-              act(() => featurePhotosAction([p.id], p.featured < 0), p.featured < 0 ? "Added to the landing page." : "Taken off the landing page.")
-            }
+            onClick={() => act(() => slideshowPhotosAction([p.id], p.slideshow < 0), p.slideshow < 0 ? "Added to the slideshow." : "Taken out of the slideshow.")}
           >
-            <span className={box(p.featured >= 0)}>✓</span>
+            <span className={box(p.slideshow >= 0)}>✓</span>
             <span>
-              Float on the landing page
+              ▶ In the landing page slideshow
               {(p.hidden || !inPortfolio) && <span className="block text-[12px] text-mute-2">Only for portfolio photos that aren’t hidden</span>}
             </span>
           </button>
-          {inPortfolio && (
-            <button type="button" className={row} disabled={pending || p.hidden} onClick={() => act(() => showFirstAction([p.id], !p.first), p.first ? "No longer shown first." : `Now shown first in ${label[p.home]}.`)}>
-              <span className={box(p.first)}>✓</span>
-              <span>Show first in {label[p.home]}</span>
-            </button>
-          )}
           <button type="button" className={row} disabled={pending} onClick={() => act(() => hidePhotosAction([p.id], !p.hidden), p.hidden ? "Back on the website." : "Hidden from the website.")}>
             <span className={box(p.hidden)}>✓</span>
             <span>Hide from the website</span>
@@ -649,7 +659,7 @@ function UploadDialog({ files, homes, startHome, onClose }: { files: File[]; hom
     );
     if (feature && added.length) {
       const res = await featurePhotosAction(added, true).catch(() => null);
-      if (!res?.ok) setNote(res?.error ?? "They uploaded, but couldn’t be added to the landing page. Try again from the Uploaded view.");
+      if (!res?.ok) setNote(res?.error ?? "They uploaded, but couldn’t be featured. Try again from the Uploaded view.");
       else if (res.note) setNote(res.note);
     }
     setFailed(errors);
@@ -690,7 +700,7 @@ function UploadDialog({ files, homes, startHome, onClose }: { files: File[]; hom
             {home !== "studio" && (
               <label className="mt-3 flex items-center gap-2.5 text-sm">
                 <input type="checkbox" checked={feature} onChange={(e) => setFeature(e.target.checked)} className="h-4 w-4 accent-[var(--color-accent)]" />
-                Also float them on the landing page
+                Feature them at the top of the {homes.find((h) => h.key === home)?.label ?? "portfolio"} page
               </label>
             )}
             <p className="mt-3 text-[13px] text-mute-2">They’ll show on the website as soon as they’re uploaded. You can move, hide or delete them afterwards.</p>

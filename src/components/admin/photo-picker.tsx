@@ -6,8 +6,10 @@ export type PickerPhoto = { id: string; thumb: string; color: string; group: str
 
 const PAGE = 60;
 
-const Badge = ({ n }: { n: number }) => (
-  <span className="absolute left-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1.5 text-[12px] font-semibold tabular-nums text-white">{n}</span>
+const Badge = ({ n, label }: { n: number; label?: string }) => (
+  <span className="absolute left-1.5 top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-accent px-1.5 text-[12px] font-semibold tabular-nums text-white">
+    {label ? `${n} · ${label}` : n}
+  </span>
 );
 
 const iconButton = "grid h-7 w-7 place-items-center rounded-full bg-black/65 text-[13px] leading-none text-white transition-colors hover:bg-black disabled:opacity-30";
@@ -19,6 +21,8 @@ export function PhotoPicker({
   startGroup,
   initial,
   max,
+  chosenTitle,
+  firstLabel,
   save,
 }: {
   photos: PickerPhoto[];
@@ -26,6 +30,10 @@ export function PhotoPicker({
   startGroup?: string;
   initial: string[];
   max?: number;
+  /** what the chosen photos are called, e.g. "Featured" */
+  chosenTitle: string;
+  /** a tag for the first chosen photo when it does something special, e.g. "Cover" */
+  firstLabel?: string;
   save: (ids: string[]) => Promise<{ ok: boolean }>;
 }) {
   const [ids, setIds] = useState(initial);
@@ -97,7 +105,7 @@ export function PhotoPicker({
       </div>
 
       <section className="rounded-2xl border border-[#e2ded6] bg-white p-5">
-        <h2 className="mb-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-mute-2">Shown first</h2>
+        <h2 className="mb-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-mute-2">{chosenTitle}</h2>
         <p className="mb-4 text-sm text-mute-2">Drag to change the order, or use the arrows. ✕ takes a photo out.</p>
         {ids.length === 0 ? (
           <p className="rounded-xl border border-dashed border-[#d6d2ca] p-8 text-center text-sm text-mute-2">Choose at least one photo below.</p>
@@ -117,7 +125,7 @@ export function PhotoPicker({
                   }}
                 >
                   <img src={p.thumb} alt="" draggable={false} className="pointer-events-none h-full w-full object-contain" />
-                  <Badge n={n + 1} />
+                  <Badge n={n + 1} label={n === 0 ? firstLabel : undefined} />
                   <button type="button" onClick={() => toggle(id)} className={`${iconButton} absolute right-1.5 top-1.5`} aria-label={`Remove photo ${n + 1}`}>
                     ✕
                   </button>

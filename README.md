@@ -8,10 +8,9 @@ Portfolio site and photo admin for davidslaughter.net. Next.js 15, Tailwind 4, M
 
 | Page | What it does |
 | --- | --- |
-| `/` | Preloader, signature logo over a floating gallery of David's featured photos (they rise slowly in three layers of depth, shift with the pointer, slow down under it and open large on click), "Photographed experiences" category index, companies & schools, client gallery access, about teaser with behind-the-scenes marquee, testimonials |
+| `/` | Preloader, signature logo over a hero slideshow David picks, "Photographed experiences" category index, client gallery access, about teaser with behind-the-scenes marquee, testimonials |
 | `/work` | Portfolio index — hover a category to swap the preview |
-| `/work/sports` | Draggable floating photo canvas (auto-drifts on phones), David's picks start mid-canvas; process, FAQ, full portfolio |
-| `/work/[category]` | Hero, intro, process/FAQ where relevant, masonry portfolio with filters, lightbox and progressive loading |
+| `/work/[category]` | Every portfolio opens with a draggable floating photo canvas (auto-drifts on phones) with David's featured photos front and center; then intro, process/FAQ where relevant, masonry portfolio with filters, lightbox and progressive loading |
 | `/about` | Bio, stats, 40+ behind-the-scenes photos, mission work with photos of each place |
 
 There's no public pricing, estimator or booking form. Bookings, contracts and invoices run in HoneyBook: every "Get in touch" button goes there, and "Client gallery access" goes to Zenfolio. `/book` and `/estimate` redirect to HoneyBook, and `/explore` and `/work/projects` redirect to `/work`.
@@ -21,13 +20,12 @@ There's no public pricing, estimator or booking form. Bookings, contracts and in
 - **Photos** — every photo on the site, grouped by portfolio in the order the site shows them. David can:
   - upload photos (button or drag and drop, many at once) into any portfolio or behind the scenes
   - click a photo to see it large, or tick several to change them together
-  - add them to or take them off the landing page, show them first in their portfolio, move them to another portfolio, hide them from the site, and delete ones he uploaded (the original photos can only be hidden)
+  - ★ feature them at the top of their portfolio page, ▶ add them to the landing page slideshow, move them to another portfolio, hide them from the site, and delete ones he uploaded (the original photos can only be hidden)
   - every portfolio keeps at least 3 photos, so a page can't end up empty
 - **Website** — what the public site shows, live on save:
-  - the landing page floating gallery (up to 40 photos; with fewer than 24, the rest are filled in from the start of each portfolio)
-  - the photos shown first in each portfolio (the first is its cover, and it also appears on the home page board and in the menu)
+  - each portfolio's featured photos, in order: they float front and center in its opening canvas and lead the grid, and the first is its cover on the home page board and in the menu (a portfolio always keeps at least one)
+  - the landing page slideshow (up to 10 photos)
   - the photos under each mission place on the About page
-  - the companies & schools lists
 - **Settings** — the HoneyBook and Zenfolio links used across the site
 
 ## Run it locally
@@ -56,9 +54,8 @@ These are set by hand, Production only:
 
 **Before launch:**
 
-1. **Companies & schools.** The list in Admin → Website is a starter built from names in David's photo files. David needs to confirm or replace it.
-2. **Client galleries, before the domain moves.** The Zenfolio link currently redirects to `davidslaughter.net/find-your-event`, because davidslaughter.net is Zenfolio's custom domain. Once that domain points at Vercel, that redirect lands on this site instead of the gallery sign-in. Before switching DNS, move Zenfolio to a subdomain such as `galleries.davidslaughter.net`, or remove its custom domain, then update the link in Admin → Settings and test a client sign-in.
-3. **Domain.** Point davidslaughter.net at Vercel when ready (see [DNS_SETUP.md](DNS_SETUP.md)).
+1. **Client galleries, before the domain moves.** The Zenfolio link currently redirects to `davidslaughter.net/find-your-event`, because davidslaughter.net is Zenfolio's custom domain. Once that domain points at Vercel, that redirect lands on this site instead of the gallery sign-in. Before switching DNS, move Zenfolio to a subdomain such as `galleries.davidslaughter.net`, or remove its custom domain, then update the link in Admin → Settings and test a client sign-in.
+2. **Domain.** Point davidslaughter.net at Vercel when ready (see [DNS_SETUP.md](DNS_SETUP.md)).
 
 Postgres/Supabase also works in place of Turso (`DATABASE_URL=postgres://…`, using the transaction pooler).
 
@@ -76,8 +73,8 @@ Photos David uploads in the admin get the same treatment on the server (1600px W
 
 ## Where to edit content
 
-- **Admin → Photos** — uploads, hiding, moving between portfolios, and quick picks for the landing page and portfolio fronts.
-- **Admin → Website** — landing page floating gallery and its order, portfolio lead photos, mission photos, companies & schools. Stored in the `site_content` setting; defaults are in `src/lib/content.ts`.
+- **Admin → Photos** — uploads, hiding, moving between portfolios, and quick picks for featured photos and the slideshow.
+- **Admin → Website** — each portfolio's featured photos and their order, the landing page slideshow, mission photos. Stored in the `site_content` setting; defaults are in `src/lib/content.ts`.
 - `src/data/categories.ts` — category order, titles, intros, bullets, process steps, FAQs and default cover photos (by photo ID prefix)
 - `src/data/mission.ts` — mission places, their copy and the photos of each place
 - `src/lib/site.ts` — name, email, Instagram and stats, plus the default HoneyBook and Zenfolio links (the live ones are in Admin → Settings)

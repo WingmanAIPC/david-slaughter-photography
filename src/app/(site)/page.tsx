@@ -1,19 +1,21 @@
-import { HomeHero, type FloatPhoto } from "@/components/site/home-hero";
+import { HomeHero, type HeroSlide } from "@/components/site/home-hero";
 import { CategoryIndex, type CategoryRow } from "@/components/site/category-index";
-import { Clients } from "@/components/site/clients";
 import { ClientAccess } from "@/components/site/client-access";
 import { AboutTeaser, Quotes } from "@/components/site/about-teaser";
 import { categories, categoryBySlug, type CategorySlug } from "@/data/categories";
-import { floatingPhotos, getContent, getLinks } from "@/lib/content";
-import { getLibrary, photo, toClient } from "@/lib/photos";
+import { getContent, getLinks, heroPhotos } from "@/lib/content";
+import { getLibrary, photo } from "@/lib/photos";
 
 export default async function Home() {
   const [content, links, lib] = await Promise.all([getContent(), getLinks(), getLibrary()]);
+  const hero = heroPhotos(lib, content);
 
-  const floating: FloatPhoto[] = floatingPhotos(lib, content).map((p) => {
-    const cat = categoryBySlug[p.category as CategorySlug];
-    return { ...toClient(p), label: cat?.title ?? "Behind the scenes", href: cat ? `/work/${cat.slug}` : "/about" };
-  });
+  const heroSlides: HeroSlide[] = hero.map((p) => ({
+    src: p.src,
+    label: categoryBySlug[p.category as CategorySlug].title,
+    href: `/work/${p.category}`,
+    color: p.color,
+  }));
 
   const rows: CategoryRow[] = categories.map((c) => {
     // David's picks first, then more from the category so the floating board always has 9
@@ -27,8 +29,9 @@ export default async function Home() {
     };
   });
 
-  // the intro loader flips through the photos that are about to float in
-  const preload = floating.slice(0, 8).map((p) => p.thumb);
+  // the intro loader flips through the slideshow, then each category's lead photo
+  const leads = categories.map((c) => lib.in(c.slug, content.portfolios[c.slug])[0]);
+  const preload = [...new Set([...hero, ...leads].map((p) => p.thumb))].slice(0, 8);
 
   const bts = lib
     .in("studio")
@@ -38,10 +41,9 @@ export default async function Home() {
 
   return (
     <>
-      <HomeHero photos={floating} preload={preload} />
+      <HomeHero slides={heroSlides} preload={preload} />
 
       <CategoryIndex rows={rows} />
-      <Clients companies={content.companies} schools={content.schools} />
       <ClientAccess href={links.clientGalleries} image={photo("0a0c9bcc").src} />
       <AboutTeaser portrait={photo("090eba58").src} bts={bts} />
       <Quotes />

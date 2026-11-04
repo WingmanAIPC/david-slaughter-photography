@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { run } from "@/lib/db";
 import { setSetting } from "@/lib/repo";
-import { HERO_MAX, heroPhotos, photoSection, readContent, readLinks, type SiteContent } from "@/lib/content";
+import { HERO_MAX, featuredPhotos, heroPhotos, photoSection, readContent, readLinks, type SiteContent } from "@/lib/content";
 import { buildLibrary, findPhoto, isBuiltIn, photoHomes, readEdits, readLibrary, readUploads, type Library } from "@/lib/photos";
 import { removeFiles } from "@/lib/storage";
 import { categories } from "@/data/categories";
@@ -14,9 +14,6 @@ const str = (f: FormData, k: string) => {
   const v = f.get(k);
   return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 };
-
-/** A textarea with one entry per line */
-const lines = (f: FormData, k: string) => [...new Set(String(f.get(k) ?? "").split("\n").map((l) => l.trim()).filter(Boolean))];
 
 // ── Auth ────────────────────────────────────────────────────────────
 
@@ -50,14 +47,6 @@ export async function saveSitePhotosAction(key: string, ids: string[]) {
   return { ok: true };
 }
 
-export async function saveClientsAction(form: FormData) {
-  await requireAdmin();
-  const content = await readContent();
-  await setSetting("site_content", { ...content, companies: lines(form, "companies"), schools: lines(form, "schools") });
-  revalidatePath("/", "layout");
-  redirect("/admin/website?saved=1");
-}
-
 // ── Photos ──────────────────────────────────────────────────────────
 
 export type PhotosResult = { ok: true; note?: string } | { ok: false; error: string };
@@ -87,8 +76,8 @@ function saved() {
   revalidatePath("/", "layout");
 }
 
-/** Adds photos to, or takes them off, the landing page's floating gallery */
-export async function featurePhotosAction(ids: string[], on: boolean): Promise<PhotosResult> {
+/** Adds photos to, or takes them out of, the landing page slideshow */
+export async function slideshowPhotosAction(ids: string[], on: boolean): Promise<PhotosResult> {
   await requireAdmin();
   const [content, lib] = await Promise.all([readContent(), readLibrary()]);
   const current = heroPhotos(lib, content).map((p) => p.id);
@@ -100,30 +89,34 @@ export async function featurePhotosAction(ids: string[], on: boolean): Promise<P
   const pickable = new Set(lib.portfolio.map((p) => p.id));
   const add = ids.filter((id) => pickable.has(id) && !current.includes(id));
   const skipped = ids.filter((id) => !pickable.has(id)).length;
-  if (!add.length && skipped) return { ok: false, error: "Hidden and behind-the-scenes photos can’t float on the landing page." };
+  if (!add.length && skipped) return { ok: false, error: "Hidden and behind-the-scenes photos can’t go in the slideshow." };
   const room = Math.max(0, HERO_MAX - current.length);
-  if (add.length && !room) return { ok: false, error: `The landing page already has ${HERO_MAX} photos. Take some off first.` };
+  if (add.length && !room) return { ok: false, error: `The slideshow already has ${HERO_MAX} photos. Take some out first.` };
   await setSetting("site_content", { ...content, hero: [...current, ...add.slice(0, room)] });
   saved();
   const notes = [
-    add.length > room && `The landing page holds ${HERO_MAX}, so ${plural(add.length - room, "photo")} didn’t fit.`,
+    add.length > room && `The slideshow holds ${HERO_MAX}, so ${plural(add.length - room, "photo")} didn’t fit.`,
     skipped > 0 && `${plural(skipped, "hidden or behind-the-scenes photo")} ${skipped === 1 ? "was" : "were"} left off.`,
   ].filter(Boolean);
   return { ok: true, note: notes.join(" ") || undefined };
 }
 
-/** Puts photos at the front of their portfolio, after the ones already there, or takes them out of the front */
-export async function showFirstAction(ids: string[], on: boolean): Promise<PhotosResult> {
+/** Features photos in their portfolio (after the ones already featured), or stops featuring them */
+export async function featurePhotosAction(ids: string[], on: boolean): Promise<PhotosResult> {
   await requireAdmin();
   const [content, lib] = await Promise.all([readContent(), readLibrary()]);
   const portfolios = { ...content.portfolios };
   for (const c of categories) {
-    const current = photoSection(c.slug, content, lib)!.selected;
+    const current = featuredPhotos(lib, content, c.slug).map((p) => p.id);
     const mine = ids.filter((id) => lib.find(id)?.category === c.slug);
     if (!mine.length) continue;
     const next = on ? [...current, ...mine.filter((id) => !current.includes(id))] : current.filter((id) => !mine.includes(id));
-    // with nothing left at the front, the portfolio goes back to its default covers
+    // an empty list would quietly bring back the default covers
+    if (!next.length) return { ok: false, error: `${c.title} needs at least one featured photo, because the first one is its cover.` };
     portfolios[c.slug] = next;
+  }
+  if (on && !ids.some((id) => categories.some((c) => lib.find(id)?.category === c.slug))) {
+    return { ok: false, error: "Only portfolio photos that aren’t hidden can be featured." };
   }
   await setSetting("site_content", { ...content, portfolios });
   saved();

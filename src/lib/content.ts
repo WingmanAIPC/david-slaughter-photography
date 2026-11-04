@@ -8,23 +8,18 @@ import { site } from "./site";
 
 /** What David controls from Admin → Website. Stored as one row in `settings`. */
 export type SiteContent = {
-  /** photos floating on the landing page; the first ones float closest */
+  /** landing page slideshow, in order */
   hero: string[];
-  /** photos shown first in each portfolio; the first is its cover */
+  /** each portfolio's featured photos: they float front and center at the top of its page, and the first is its cover */
   portfolios: Partial<Record<CategorySlug, string[]>>;
   /** photos under each mission place on the About page */
   mission: Record<string, string[]>;
-  companies: string[];
-  schools: string[];
 };
 
 export const defaultContent: SiteContent = {
   hero: ["7432853a", "8a443324", "25c077a5", "15a87744", "37020316", "222f8c80"],
   portfolios: {},
   mission: {},
-  // starter list from names in David's photo files and press links, for him to confirm
-  companies: ["Kroger", "Crossroads", "City Gospel Mission", "Educational Theatre Association", "Leadercast", "Catalyst"],
-  schools: ["Withrow", "Finneytown", "St. Bernard", "Beechwood", "Wilmington", "Clinton-Massie"],
 };
 
 /** Where the site sends people, from Admin → Settings. Stored in the `business` row. */
@@ -41,25 +36,17 @@ export const getLinks = cache(() => readLinks().catch(() => defaultLinks));
 
 const resolve = (lib: Library, ids: string[]) => ids.flatMap((id) => lib.find(id) ?? []);
 
+/** The slideshow's photos; each slide links to its portfolio, so only portfolio photos count */
 export function heroPhotos(lib: Library, content: SiteContent) {
-  const picked = resolve(lib, content.hero);
-  return picked.length ? picked : resolve(lib, defaultContent.hero);
+  const inPortfolio = (ids: string[]) => resolve(lib, ids).filter((p) => p.category in categoryBySlug);
+  const picked = inPortfolio(content.hero);
+  return (picked.length ? picked : inPortfolio(defaultContent.hero)).slice(0, HERO_MAX);
 }
 
-/** What floats on the landing page: David's picks, topped up from the start of each portfolio */
-export function floatingPhotos(lib: Library, content: SiteContent) {
-  const out = heroPhotos(lib, content);
-  const seen = new Set(out.map((p) => p.id));
-  const leads = categories.map((c) => lib.in(c.slug, content.portfolios[c.slug]));
-  for (let i = 0; out.length < HERO_FILL && leads.some((l) => i < l.length); i++) {
-    for (const list of leads) {
-      const p = list[i];
-      if (!p || seen.has(p.id) || out.length >= HERO_FILL) continue;
-      out.push(p);
-      seen.add(p.id);
-    }
-  }
-  return out;
+/** A portfolio's featured photos: David's picks, else its default covers */
+export function featuredPhotos(lib: Library, content: SiteContent, slug: CategorySlug) {
+  const picks = content.portfolios[slug];
+  return resolve(lib, picks?.length ? picks : categoryBySlug[slug].covers).filter((p) => p.category === slug);
 }
 
 export function missionPhotos(lib: Library, content: SiteContent, key: string) {
@@ -75,6 +62,10 @@ export type PhotoSection = {
   key: string;
   title: string;
   hint: string;
+  /** what the chosen photos are called in the picker */
+  chosenTitle: string;
+  /** the public page they show on */
+  page: string;
   library: (Photo & { group: string | null })[];
   groups?: PhotoGroup[];
   startGroup?: string;
@@ -83,9 +74,7 @@ export type PhotoSection = {
   apply: (ids: string[]) => SiteContent;
 };
 
-export const HERO_MAX = 40;
-/** below this many picks, the landing page fills in from the portfolios so it never looks sparse */
-export const HERO_FILL = 24;
+export const HERO_MAX = 10;
 
 export const missionKey = (place: string) => `mission-${place}`;
 
@@ -100,8 +89,10 @@ export function photoSection(key: string, content: SiteContent, lib: Library): P
   if (key === "hero") {
     return {
       key,
-      title: "Landing page floating gallery",
-      hint: `These float up the landing page, and visitors can click any of them to see it large. Your first picks float closest and largest. Choose up to ${HERO_MAX}; with fewer than ${HERO_FILL}, the rest are filled in from the start of each portfolio.`,
+      title: "Landing page slideshow",
+      hint: "These play in order when someone opens the site. Wide photos fill the screen best.",
+      chosenTitle: "In the slideshow",
+      page: "/",
       library: lib.portfolio.map((p) => ({ ...p, group: p.category })),
       groups: categories.map((c) => ({ key: c.slug, label: c.title })),
       startGroup: categories[0].slug,
@@ -117,11 +108,13 @@ export function photoSection(key: string, content: SiteContent, lib: Library): P
     const library = lib.in(slug, content.portfolios[slug]);
     return {
       key,
-      title: cat.title,
-      hint: "These show first in this portfolio, in this order. The first one is its cover, and the rest of the portfolio follows.",
+      title: `${cat.title} · featured photos`,
+      hint: `Your featured photos float front and center in the gallery at the top of the ${cat.title} page, and lead the grid below it. The rest of the portfolio fills in around them. The first one is also its cover on the home page and in the menu. Six to twelve work best.`,
+      chosenTitle: "Featured",
+      page: `/work/${slug}`,
       library: library.map((p) => ({ ...p, group: p.gallery })),
       groups: cat.filters ? Object.entries(cat.filters).map(([k, label]) => ({ key: k, label })) : undefined,
-      selected: library.slice(0, content.portfolios[slug]?.length || cat.covers.length).map((p) => p.id),
+      selected: featuredPhotos(lib, content, slug).map((p) => p.id),
       apply: (ids) => ({ ...content, portfolios: { ...content.portfolios, [slug]: ids } }),
     };
   }
@@ -132,6 +125,8 @@ export function photoSection(key: string, content: SiteContent, lib: Library): P
       key,
       title: `Mission work · ${place.place}`,
       hint: "These show under this place on the About page. Three or six photos fit the layout best.",
+      chosenTitle: "Shown on the About page",
+      page: "/about",
       library: missionLibrary(lib),
       groups: [...missionPlaces.map((m) => ({ key: m.key, label: m.place })), { key: "camps", label: "Camps & more" }],
       startGroup: place.key,

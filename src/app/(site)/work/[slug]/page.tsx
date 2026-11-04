@@ -2,9 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { categories, categoryBySlug, type CategorySlug } from "@/data/categories";
-import { getContent, getLinks } from "@/lib/content";
+import { featuredPhotos, getContent, getLinks } from "@/lib/content";
 import { getLibrary, toClient } from "@/lib/photos";
-import { CategoryHero } from "@/components/site/category-hero";
 import { FieldCanvas } from "@/components/site/field-canvas";
 import { Gallery } from "@/components/site/gallery";
 import { ImageReveal, Reveal, RevealWords } from "@/components/site/motion";
@@ -27,22 +26,16 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   if (!cat) notFound();
 
   const [content, links, lib] = await Promise.all([getContent(), getLinks(), getLibrary()]);
-  const picks = content.portfolios[cat.slug];
-  const all = lib.in(cat.slug, picks);
+  const all = lib.in(cat.slug, content.portfolios[cat.slug]);
   const photos = all.map(toClient);
-  const lead = all.slice(0, picks?.length || cat.covers.length).map((p) => p.id);
+  const lead = featuredPhotos(lib, content, cat.slug).map((p) => p.id);
   const filters = cat.filters ? Object.entries(cat.filters).map(([key, label]) => ({ key, label })) : undefined;
   const idx = categories.findIndex((c) => c.slug === cat.slug);
   const next = categories[(idx + 1) % categories.length];
-  const isSports = cat.slug === "sports";
 
   return (
     <>
-      {isSports ? (
-        <FieldCanvas photos={photos} filters={filters} title={cat.title} kicker={cat.kicker} lead={lead} />
-      ) : (
-        <CategoryHero src={all[0].src} title={cat.title} kicker={cat.kicker} audience={cat.audience} />
-      )}
+      <FieldCanvas photos={photos} filters={filters} title={cat.title} kicker={cat.kicker} lead={lead} />
 
       {/* intro */}
       <section data-theme="light" className="bg-paper text-ink">
