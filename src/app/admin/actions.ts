@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth";
+import { checkLogin, endSession, requireAdmin, startSession } from "@/lib/auth";
 import { run } from "@/lib/db";
 import { setSetting } from "@/lib/repo";
 import { HERO_MAX, featuredPhotos, heroPhotos, photoSection, readContent, readLinks, type SiteContent } from "@/lib/content";
@@ -18,11 +18,12 @@ const str = (f: FormData, k: string) => {
 // ── Auth ────────────────────────────────────────────────────────────
 
 export async function login(_: unknown, form: FormData) {
+  const email = String(form.get("email") ?? "");
   const password = String(form.get("password") ?? "");
-  if (!process.env.ADMIN_PASSWORD) return { error: "ADMIN_PASSWORD isn’t set in the environment." };
-  if (!checkPassword(password)) {
+  if (!process.env.ADMIN_PASSWORD) return { error: "ADMIN_PASSWORD isn’t set in the environment.", email };
+  if (!checkLogin(email, password)) {
     await new Promise((r) => setTimeout(r, 600));
-    return { error: "That password isn’t right." };
+    return { error: "That email and password don’t match.", email };
   }
   await startSession();
   redirect("/admin");

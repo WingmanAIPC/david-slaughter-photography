@@ -25,10 +25,16 @@ function safeEqual(a: string, b: string) {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-export function checkPassword(input: string) {
+/** The admin's sign-in email. Not a secret (it's David's public contact email); ADMIN_EMAIL overrides it. */
+export const adminEmail = () => (process.env.ADMIN_EMAIL || "davidslaughternet@live.com").trim().toLowerCase();
+
+/** Email (any capitalization) plus ADMIN_PASSWORD. Both are always checked, so a wrong email takes as long as a wrong password. */
+export function checkLogin(email: string, password: string) {
   const expected = process.env.ADMIN_PASSWORD;
   if (!expected) return false;
-  return safeEqual(sign(input), sign(expected));
+  const emailOk = safeEqual(sign(email.trim().toLowerCase()), sign(adminEmail()));
+  const passwordOk = safeEqual(sign(password), sign(expected));
+  return emailOk && passwordOk;
 }
 
 export async function startSession() {

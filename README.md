@@ -1,6 +1,6 @@
 # David Slaughter Photography
 
-Portfolio site and photo admin for davidslaughter.net. Next.js 15, Tailwind 4, Motion, Lenis and libSQL.
+Portfolio site and photo admin for davidslaughter.net. Next.js 15, Tailwind 4, Motion, Lenis, Supabase Postgres and Vercel Blob.
 
 ## What's in it
 
@@ -17,6 +17,8 @@ There's no public pricing, estimator or booking form. Bookings, contracts and in
 
 **Admin (`/admin`)**
 
+David signs in with his email (davidslaughternet@live.com, or `ADMIN_EMAIL` if set) and `ADMIN_PASSWORD`.
+
 - **Photos** — every photo on the site, grouped by portfolio in the order the site shows them. David can:
   - upload photos (button or drag and drop, many at once) into any portfolio or behind the scenes
   - click a photo to see it large, or tick several to change them together
@@ -32,7 +34,7 @@ There's no public pricing, estimator or booking form. Bookings, contracts and in
 
 ```bash
 npm install
-cp .env.example .env.local   # then set ADMIN_PASSWORD and SESSION_SECRET
+cp .env.example .env.local   # then set ADMIN_PASSWORD and SESSION_SECRET (sign in with David's email)
 npm run dev                  # http://localhost:3000, admin at /admin
 ```
 
@@ -40,24 +42,27 @@ Locally, a SQLite database (`data/studio.db`) is created on first request. Delet
 
 ## Live deployment
 
-**URL:** https://david-slaughter-photography.vercel.app. Vercel project `david-slaughter-photography`, team JAKEO's projects.
+**URL:** https://davidslaughter.net (www.davidslaughter.net; the apex redirects to www), also https://david-slaughter-photography.vercel.app. Vercel project `david-slaughter-photography`, team JAKEO's projects.
 
 Every push to `main` on GitHub (`WingmanAIPC/david-slaughter-photography`, private) deploys automatically.
 
-The database is Turso (free Starter), Vercel resource `database-aero-clock`, which provides `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. It holds what David saves in the admin: the `settings` table (photo choices, links, and hide/move changes to the original photos in the `library` row) and the `photos` table (photos he uploads). Older tables from the removed booking tools are still there, unused.
+**Database: Supabase** project `david-slaughter-photography` (ref `xnjqorwahylrdbghvunx`, us-east-1, free plan). It holds what David saves in the admin: the `settings` table (photo choices, links, and hide/move changes to the original photos in the `library` row) and the `photos` table (photos he uploads).
+- The site connects through the session pooler (port 5432, not the transaction pooler: postgres.js pipelining hangs there) as the `site_app` role (`DATABASE_URL`, sensitive, Production and Preview). That role can only read and write those two tables. Row level security keeps them out of Supabase's public REST API.
+- To change its password: run `alter role site_app password '…'` in the Supabase SQL editor, then update `DATABASE_URL` in Vercel and redeploy.
+- Supabase pauses free projects after a week without database activity, so Vercel Cron calls `/api/keepalive` once a day (`vercel.json`).
+- Turso is no longer used. Its Vercel resource `database-aero-clock` (`TURSO_*` vars) can be removed.
 
-Uploaded photos are stored in Vercel Blob. Connect a **public** Blob store to the project (Storage → Blob), which sets `BLOB_READ_WRITE_TOKEN`. Until then, Admin → Photos says uploading needs one more setup step, and everything else works. Locally, uploads are saved to `public/uploads`.
+**Photo files: Vercel Blob**, public store `david-slaughter-photos`, connected to the project (`BLOB_READ_WRITE_TOKEN`, Production and Preview). Locally, uploads are saved to `public/uploads`.
 
 These are set by hand, Production only:
-- `ADMIN_PASSWORD`: visible in Vercel → Settings → Environment Variables.
+- `ADMIN_PASSWORD`: David's admin password.
 - `SESSION_SECRET`: a random secret.
+- `ADMIN_EMAIL` (optional): overrides the sign-in email.
 
 **Before launch:**
 
 1. **Client galleries, before the domain moves.** The Zenfolio link currently redirects to `davidslaughter.net/find-your-event`, because davidslaughter.net is Zenfolio's custom domain. Once that domain points at Vercel, that redirect lands on this site instead of the gallery sign-in. Before switching DNS, move Zenfolio to a subdomain such as `galleries.davidslaughter.net`, or remove its custom domain, then update the link in Admin → Settings and test a client sign-in.
 2. **Domain.** Point davidslaughter.net at Vercel when ready (see [DNS_SETUP.md](DNS_SETUP.md)).
-
-Postgres/Supabase also works in place of Turso (`DATABASE_URL=postgres://…`, using the transaction pooler).
 
 ## Images
 

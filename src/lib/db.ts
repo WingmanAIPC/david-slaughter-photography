@@ -2,11 +2,10 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 
-// One SQL dialect for every database: plain SQL with `?` placeholders that runs on
-// SQLite/libSQL and Postgres.
-//   - TURSO_DATABASE_URL (or DATABASE_URL = libsql://…) → Turso (production)
-//   - DATABASE_URL / POSTGRES_URL = postgres://…        → Postgres / Supabase
-//   - otherwise                                          → local SQLite file at data/studio.db
+// One SQL dialect for both databases: plain SQL with `?` placeholders that runs on
+// SQLite and Postgres.
+//   - DATABASE_URL (or POSTGRES_URL) = postgres://… → Supabase (production)
+//   - otherwise                                     → local SQLite file at data/studio.db
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (
@@ -31,7 +30,8 @@ export function schemaStatements(dialect: "sqlite" | "postgres") {
     .map((s) => s.trim())
     .filter(Boolean);
   // Supabase exposes the public schema through its REST API. Row level security with
-  // no policies blocks that path; the app connects as the table owner and bypasses it.
+  // no policies for anon/authenticated blocks that path. (On the live Supabase project
+  // the tables already exist and the site connects as `site_app`, which has a policy.)
   if (dialect === "postgres") statements.push("ALTER TABLE settings ENABLE ROW LEVEL SECURITY", "ALTER TABLE photos ENABLE ROW LEVEL SECURITY");
   return statements;
 }
@@ -67,9 +67,14 @@ async function createDriver(): Promise<Driver> {
     const clean = new URL(url);
     const local = ["localhost", "127.0.0.1"].includes(clean.hostname);
     clean.search = "";
+    // Use Supabase's *session* pooler (port 5432). postgres.js pipelines queries on a
+    // connection, and through the transaction pooler (6543) that intermittently hangs
+    // or gets statements cancelled. This site only touches the database from the admin,
+    // builds and revalidation, so session mode's per-connection cost doesn't matter.
     const sql = postgres(clean.toString(), {
       ssl: local ? false : "require",
-      prepare: false, // required for Supabase's transaction pooler (port 6543)
+      prepare: false, // keeps working if it's ever pointed at a transaction pooler
+      fetch_types: false, // no custom or array types here; saves a round trip per cold start
       max: process.env.VERCEL ? 1 : 5,
       idle_timeout: 20,
       connect_timeout: 15,
@@ -89,22 +94,14 @@ async function createDriver(): Promise<Driver> {
     };
   }
 
-  // Turso: TURSO_* is what Turso's Vercel Marketplace integration provisions
-  const tursoUrl = process.env.TURSO_DATABASE_URL || (/^(libsql|https?):\/\//.test(url) ? url : "");
-  let client;
-  if (tursoUrl) {
-    // the web client is pure fetch — no native binary needed in serverless functions
-    const { createClient } = await import("@libsql/client/web");
-    client = createClient({ url: tursoUrl, authToken: process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN || undefined });
-  } else {
-    if (process.env.VERCEL) {
-      throw new Error("No database configured — connect Turso to this Vercel project (Storage → Turso) or set TURSO_DATABASE_URL.");
-    }
-    const { createClient } = await import("@libsql/client");
-    const file = "data/studio.db";
-    fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
-    client = createClient({ url: `file:${file}` });
+  if (process.env.VERCEL) {
+    throw new Error("No database configured: set DATABASE_URL to the Supabase session pooler (postgres://…pooler.supabase.com:5432/postgres).");
   }
+  // local development: a SQLite file
+  const { createClient } = await import("@libsql/client");
+  const file = "data/studio.db";
+  fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  const client = createClient({ url: `file:${file}` });
   return {
     dialect: "sqlite",
     async query(text, args) {
@@ -125,7 +122,11 @@ async function bootstrap(d: Driver) {
   // `photos` is the newest table, so its absence also catches older databases.
   try {
     await d.query("SELECT 1 FROM photos LIMIT 1", []);
-  } catch {
+  } catch (e) {
+    // Only a missing table means "create the schema". Anything else (a dropped
+    // connection, a timeout) is passed on, so it isn't hidden behind a CREATE TABLE
+    // error. The live site's role isn't allowed to create tables anyway.
+    if (!/does not exist|no such table/i.test(String((e as Error)?.message))) throw e;
     await d.batch(schemaStatements(d.dialect).map((sql) => ({ sql })));
   }
 }
